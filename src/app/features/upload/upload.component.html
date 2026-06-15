@@ -1,0 +1,371 @@
+<app-page-header
+  title="Upload Center"
+  subtitle="Upload monthly Excel files — sales, collections, stock, aging, and employee targets"
+/>
+
+<section class="upload-status-panel">
+  <h2>File Status</h2>
+  <div class="status-grid">
+    @for (cat of categories; track cat.category) {
+      <mat-card class="status-card" [class.ready]="sessionFiles()[cat.category]" [class.processed]="isCategoryProcessed(cat.category)">
+        <div class="status-icon" [style.background]="sessionFiles()[cat.category] ? 'rgba(5,150,105,0.12)' : 'var(--accent-soft)'">
+          <mat-icon [style.color]="sessionFiles()[cat.category] ? '#059669' : 'var(--accent)'">{{ cat.icon }}</mat-icon>
+        </div>
+        <div class="status-body">
+          <strong>{{ cat.label }} File</strong>
+          @if (sessionFiles()[cat.category]; as file) {
+            <span class="file-name">{{ file.fileName }}</span>
+            <span class="file-meta">Uploaded · {{ file.uploadedAt | date: 'short' }}</span>
+            <span class="validation ok">
+              <mat-icon>check_circle</mat-icon>
+              {{ isHeaderApplied(cat.category) ? 'Header applied' : 'Pending header' }}
+            </span>
+          } @else if (processedFileName(cat.category)) {
+            <span class="file-name">{{ processedFileName(cat.category) }}</span>
+            <span class="file-meta">Last processed{{ lastUpload() ? ' · ' + (lastUpload() | date: 'short') : '' }}</span>
+            <span class="validation ok"><mat-icon>verified</mat-icon> Processed</span>
+          } @else {
+            <span class="file-meta">Not uploaded</span>
+            <span class="validation pending"><mat-icon>hourglass_empty</mat-icon> Awaiting file</span>
+          }
+        </div>
+      </mat-card>
+    }
+  </div>
+</section>
+
+@if (hasProcessedData() && store.data().processingSummary; as ps) {
+  <mat-card class="results-banner">
+    <h3><mat-icon>summarize</mat-icon> Last Import Results</h3>
+    <div class="results-grid">
+      <div><span>Rows Imported</span><strong>{{ ps.salesRowsImported | number }}</strong></div>
+      <div><span>Rows Skipped</span><strong>{{ Math.max(0, ps.mergedRowsTotal - ps.salesRowsImported) | number }}</strong></div>
+      <div><span>Dealers Found</span><strong>{{ ps.uniqueDealers }}</strong></div>
+      <div><span>Employees Found</span><strong>{{ ps.uniqueEmployees }}</strong></div>
+      <div><span>Sales Total</span><strong>{{ ps.salesAmountTotal | number: '1.0-0' }}</strong></div>
+      <div><span>Collections Total</span><strong>{{ ps.collectionsAmountTotal | number: '1.0-0' }}</strong></div>
+    </div>
+    <div class="results-actions">
+      <button mat-stroked-button routerLink="/summary">View Import Summary</button>
+      <button mat-flat-button color="primary" routerLink="/dashboard">Go to Dashboard</button>
+    </div>
+  </mat-card>
+}
+
+<mat-card class="stepper-card">
+  <mat-stepper linear #stepper>
+    <!-- Step 1: Upload -->
+    <mat-step [completed]="canProceedToHeader()">
+      <ng-template matStepLabel>Upload Files</ng-template>
+
+      <p class="step-desc">
+        Upload one or more Excel files. Title rows, merged cells, and metadata rows are supported —
+        you will choose the real header row in the next step.
+      </p>
+
+      <div class="category-grid">
+        @for (cat of categories; track cat.category) {
+          <mat-card class="category-card" [class.uploaded]="sessionFiles()[cat.category]">
+            <div class="cat-header">
+              <mat-icon>{{ cat.icon }}</mat-icon>
+              <div>
+                <strong>{{ cat.label }}</strong>
+                <span>{{ cat.description }}</span>
+              </div>
+            </div>
+
+            @if (sessionFiles()[cat.category]; as file) {
+              <div class="file-info">
+                <mat-icon>description</mat-icon>
+                <span>{{ file.fileName }}</span>
+                <button mat-icon-button color="warn" (click)="removeFile(cat.category)" aria-label="Remove">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+            } @else {
+              <div
+                class="drop-mini"
+                (dragover)="$event.preventDefault()"
+                (drop)="onCategoryDrop(cat.category, $event)"
+              >
+                <input
+                  #catInput
+                  type="file"
+                  accept=".xlsx,.xls"
+                  hidden
+                  (change)="onCategoryFileSelected(cat.category, $event)"
+                />
+                <button
+                  mat-stroked-button
+                  (click)="catInput.click()"
+                  [disabled]="loadingCategory() === cat.category"
+                >
+                  <mat-icon>upload_file</mat-icon>
+                  Choose File
+                </button>
+              </div>
+            }
+
+            @if (loadingCategory() === cat.category) {
+              <mat-progress-bar mode="indeterminate" />
+            }
+          </mat-card>
+        }
+      </div>
+
+      <div class="step-actions">
+        <button mat-stroked-button (click)="downloadTemplate()">
+          <mat-icon>download</mat-icon> Sample Template
+        </button>
+        <button mat-flat-button color="primary" matStepperNext [disabled]="!canProceedToHeader()">
+          Next: Raw Preview
+        </button>
+      </div>
+    </mat-step>
+
+    <!-- Step 2: Raw preview & header row selection -->
+    <mat-step [completed]="canProceedToMapping()">
+      <ng-template matStepLabel>Header Row</ng-template>
+
+      <p class="step-desc">
+        Preview your Excel exactly as loaded. Click a row to mark it as the column header row,
+        then click <strong>Apply Header Row</strong> to build the dataset.
+      </p>
+
+      @for (item of uploadedList(); track item.config.category) {
+        <mat-card class="raw-card">
+          <h3>
+            <mat-icon>{{ item.config.icon }}</mat-icon>
+            {{ item.config.label }} — {{ item.file.fileName }}
+          </h3>
+
+          <div class="raw-controls">
+            <mat-form-field appearance="outline" class="sheet-select">
+              <mat-label>Sheet</mat-label>
+              <mat-select
+                [value]="item.file.selectedSheet"
+                (selectionChange)="onSheetChange(item.config.category, $event.value)"
+              >
+                @for (sheet of item.file.sheets; track sheet.name) {
+                  <mat-option [value]="sheet.name">
+                    {{ sheet.name }} ({{ sheet.rawRows.length }} rows)
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="header-input">
+              <mat-label>Header Row #</mat-label>
+              <input
+                matInput
+                type="number"
+                [min]="1"
+                [max]="getRawRowCount(item.config.category)"
+                [ngModel]="getHeaderRowIndex(item.config.category) + 1"
+                (ngModelChange)="onHeaderRowSelect(item.config.category, $event - 1)"
+              />
+            </mat-form-field>
+
+            <button mat-flat-button color="primary" (click)="applyHeaderRow(item.config.category)">
+              <mat-icon>check</mat-icon>
+              Apply Header Row
+            </button>
+
+            @if (isHeaderApplied(item.config.category)) {
+              <span class="applied-badge">
+                <mat-icon>done</mat-icon>
+                {{ getDetectedColumns(item.config.category).length }} columns,
+                {{ getDataRowCount(item.config.category) }} data rows
+              </span>
+            }
+          </div>
+
+          <p class="header-hint">
+            Selected header preview:
+            <em>{{ getHeaderPreviewText(item.config.category) }}</em>
+          </p>
+
+          <div class="raw-table-wrap">
+            <table class="raw-table">
+              <thead>
+                <tr>
+                  <th class="row-num-col">#</th>
+                  @for (letter of getColumnLetters(getRawColumnCount(item.config.category)); track letter) {
+                    <th class="col-letter">{{ letter }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of getRawPreviewRows(item.config.category); track $index) {
+                  <tr
+                    class="raw-row"
+                    [class.header-selected]="getHeaderRowIndex(item.config.category) === $index"
+                    [class.header-applied]="isHeaderApplied(item.config.category) && getHeaderRowIndex(item.config.category) === $index"
+                    (click)="onHeaderRowSelect(item.config.category, $index)"
+                  >
+                    <td class="row-num-col">
+                      {{ $index + 1 }}
+                      @if (getHeaderRowIndex(item.config.category) === $index) {
+                        <mat-icon class="header-icon" title="Header row">title</mat-icon>
+                      }
+                    </td>
+                    @for (cell of getPaddedRawRow(item.config.category, row); track $index) {
+                      <td [title]="cell">{{ cell }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (getRawRowCount(item.config.category) > getRawPreviewRows(item.config.category).length) {
+            <p class="raw-more">
+              Showing first {{ getRawPreviewRows(item.config.category).length }} of
+              {{ getRawRowCount(item.config.category) }} rows. Use Header Row # to pick rows beyond this preview.
+            </p>
+          }
+
+          @if (isHeaderApplied(item.config.category)) {
+            <div class="detect-section">
+              <strong>Detected columns after header apply:</strong>
+              <mat-chip-set>
+                @for (col of getDetectedColumns(item.config.category); track col) {
+                  <mat-chip>{{ col }}</mat-chip>
+                }
+              </mat-chip-set>
+            </div>
+          }
+        </mat-card>
+      }
+
+      <div class="step-actions">
+        <button mat-button matStepperPrevious>Back</button>
+        <button mat-stroked-button (click)="applyAllHeaders()">Apply All Headers</button>
+        <button mat-flat-button color="primary" matStepperNext [disabled]="!canProceedToMapping()">
+          Next: Map Columns
+        </button>
+      </div>
+    </mat-step>
+
+    <!-- Step 3: Column Mapping -->
+    <mat-step [completed]="canProceedToPreview()">
+      <ng-template matStepLabel>Map Columns</ng-template>
+
+      <p class="step-desc">
+        Map your Excel columns to business fields. Mappings are saved in your browser when you process.
+      </p>
+
+      @for (item of uploadedList(); track item.config.category) {
+        @if (isHeaderApplied(item.config.category)) {
+          <mat-card class="mapping-card">
+            <h3>{{ item.config.label }}</h3>
+            <table class="mapping-table">
+              <thead>
+                <tr>
+                  <th>Business Field</th>
+                  <th>Your Excel Column</th>
+                  <th>Sample Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (field of item.config.fields; track field.key) {
+                  <tr>
+                    <td>
+                      {{ field.label }}
+                      @if (field.required) {
+                        <span class="required">*</span>
+                      }
+                    </td>
+                    <td>
+                      <mat-form-field appearance="outline" class="map-select">
+                        <mat-select
+                          [value]="getMappedColumn(item.config.category, field.key)"
+                          (selectionChange)="onMappingChange(item.config.category, field.key, $event.value)"
+                        >
+                          <mat-option value="">— Not mapped —</mat-option>
+                          @for (col of getColumnsForCategory(item.config.category); track col) {
+                            <mat-option [value]="col">{{ col }}</mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                    </td>
+                    <td class="sample">
+                      @if (getMappedColumn(item.config.category, field.key); as mappedCol) {
+                        @if (mappedCol) {
+                          {{ getSampleValue(item.config.category, mappedCol) }}
+                        } @else {
+                          —
+                        }
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </mat-card>
+        }
+      }
+
+      <div class="step-actions">
+        <button mat-button matStepperPrevious>Back</button>
+        <button mat-stroked-button (click)="saveMappingsToStorage()">
+          <mat-icon>save</mat-icon> Save Mappings
+        </button>
+        <button mat-flat-button color="primary" matStepperNext [disabled]="!canProceedToPreview()">
+          Next: Preview
+        </button>
+      </div>
+    </mat-step>
+
+    <!-- Step 4: Processed preview -->
+    <mat-step>
+      <ng-template matStepLabel>Preview</ng-template>
+
+      <p class="step-desc">First 20 processed rows after header selection and column mapping.</p>
+
+      @if (previewData().length === 0) {
+        <mat-card class="empty-preview">
+          <p>Apply headers and complete column mapping to see preview data.</p>
+        </mat-card>
+      } @else {
+        <mat-tab-group>
+          @for (preview of previewData(); track preview.category) {
+            <mat-tab [label]="preview.label + ' (' + preview.rows.length + ')'">
+              <div class="table-wrap">
+                <table class="preview-table">
+                  <thead>
+                    <tr>
+                      @for (field of getCategoryConfig(preview.category)?.fields ?? []; track field.key) {
+                        @if (getMappedColumn(preview.category, field.key)) {
+                          <th>{{ field.label }}</th>
+                        }
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of preview.rows; track $index) {
+                      <tr>
+                        @for (field of getCategoryConfig(preview.category)?.fields ?? []; track field.key) {
+                          @if (getMappedColumn(preview.category, field.key)) {
+                            <td>{{ row[field.key] }}</td>
+                          }
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </mat-tab>
+          }
+        </mat-tab-group>
+      }
+
+      <div class="step-actions">
+        <button mat-button matStepperPrevious>Back</button>
+        <button mat-flat-button color="primary" (click)="processData()">
+          <mat-icon>play_arrow</mat-icon> Process & Generate Dashboards
+        </button>
+      </div>
+    </mat-step>
+  </mat-stepper>
+</mat-card>

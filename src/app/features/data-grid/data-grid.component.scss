@@ -1,0 +1,35 @@
+.toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+.edit-table {
+  width: 100%;
+  min-width: 900px;
+  background: var(--card-bg);
+  border-radius: 8px;
+
+  input {
+    width: 100%;
+    min-width: 80px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+
+    &:focus {
+      outline: none;
+      border-color: #0284c7;
+    }
+  }
+}

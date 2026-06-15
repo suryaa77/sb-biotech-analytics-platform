@@ -1,0 +1,68 @@
+.analysis-filters-card {
+  padding: 16px 20px !important;
+  margin-bottom: 20px;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.filters-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--accent);
+  }
+}
+
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-field {
+  min-width: 140px;
+  max-width: 180px;
+  font-size: 0.875rem;
+
+  ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+    display: none;
+  }
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1024px) {
+  .filter-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .filter-field {
+    flex: 1;
+    min-width: calc(50% - 10px);
+    max-width: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .filter-field {
+    min-width: 100%;
+  }
+}

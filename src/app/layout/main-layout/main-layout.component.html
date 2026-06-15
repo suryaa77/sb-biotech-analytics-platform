@@ -1,0 +1,92 @@
+<div
+  class="app-shell"
+  [class.sidebar-expanded]="sidebar.expanded() && !presentation.active()"
+  [class.presentation-mode]="presentation.active()"
+>
+  @if (!presentation.active()) {
+    <aside
+      class="app-sidebar"
+      [class.expanded]="sidebar.expanded()"
+      aria-label="Main navigation"
+    >
+      <div class="sidebar-top">
+        <div class="sidebar-brand" [class.compact]="!sidebar.expanded()">
+          <div class="brand-logo" aria-label="SB BIOTECH">
+            <span class="brand-mark">SB</span>
+          </div>
+          @if (sidebar.expanded()) {
+            <div class="brand-text">
+              <strong>SB BIOTECH</strong>
+              <span>Performance Analytics</span>
+            </div>
+          }
+        </div>
+        <button
+          type="button"
+          class="sidebar-toggle"
+          (click)="toggleSidebar()"
+          [matTooltip]="sidebar.expanded() ? 'Collapse sidebar' : 'Expand sidebar'"
+          matTooltipPosition="right"
+          [attr.aria-expanded]="sidebar.expanded()"
+          aria-label="Toggle sidebar"
+        >
+          <mat-icon>{{ sidebar.expanded() ? 'chevron_left' : 'menu' }}</mat-icon>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        @for (section of navSections; track section.title ?? $index) {
+          @if (section.title && sidebar.expanded()) {
+            <div class="nav-section-title">{{ section.title }}</div>
+          }
+          @for (item of section.items; track item.route) {
+            <a
+              class="nav-item"
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              [matTooltip]="!sidebar.expanded() ? item.label : ''"
+              matTooltipPosition="right"
+              [attr.aria-label]="item.label"
+            >
+              <mat-icon class="nav-icon" aria-hidden="true">{{ item.icon }}</mat-icon>
+              @if (sidebar.expanded()) {
+                <span class="nav-label">{{ item.label }}</span>
+              }
+            </a>
+          }
+        }
+      </nav>
+
+      @if (sidebar.expanded() && store.hasData()) {
+        <div class="sidebar-footer">
+          <div class="data-status">
+            <mat-icon aria-hidden="true">dataset</mat-icon>
+            <div>
+              <strong>Data loaded</strong>
+              <span>{{ getDataRowCount() | number }} rows active</span>
+            </div>
+          </div>
+        </div>
+      }
+    </aside>
+  }
+
+  <div class="app-main">
+    @if (presentation.active()) {
+      <div class="presentation-banner">
+        <div class="presentation-brand">
+          <span class="brand-mark">SB</span>
+          <div>
+            <strong>SB BIOTECH</strong>
+            <span>Management Review Dashboard</span>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <app-global-header />
+    }
+    <main class="page-content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

@@ -1,0 +1,59 @@
+.page-hero {
+  margin-bottom: 24px;
+  h1 { margin: 0 0 6px; font-size: 1.5rem; font-weight: 700; }
+  p { margin: 0; color: var(--text-muted); }
+}
+
+.search-field {
+  width: 100%;
+  max-width: 360px;
+  margin-bottom: 20px;
+}
+
+.table-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.bi-table { width: 100%; }
+
+.stock-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.insight-tile {
+  padding: 22px !important;
+
+  mat-icon {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    margin-bottom: 10px;
+  }
+
+  h3 { margin: 0 0 12px; font-size: 0.95rem; }
+
+  ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+
+  &.dead mat-icon { color: var(--danger); }
+  &.slow mat-icon { color: var(--warning); }
+  &.fast mat-icon { color: var(--success); }
+}
+
+.muted { list-style: none; padding-left: 0; color: var(--text-muted); }
+
+.empty-card {
+  padding: 40px !important;
+  text-align: center;
+  color: var(--text-muted);
+}

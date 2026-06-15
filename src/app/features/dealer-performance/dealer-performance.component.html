@@ -1,0 +1,89 @@
+<section class="page-hero compact">
+  <h1>Dealer Performance</h1>
+  <p>Dealer analytics, risk exposure, and collection health</p>
+</section>
+
+@if (!store.hasData()) {
+  <app-empty-state />
+} @else {
+  <app-analysis-filters [fields]="['dealer', 'area', 'month']" />
+
+  <div class="highlight-grid">
+    <mat-card class="highlight-card">
+      <h3><mat-icon>emoji_events</mat-icon> Top Dealers</h3>
+      <ul>
+        @for (d of topDealers(); track d.dealerName) {
+          <li>
+            <a [routerLink]="['/dealers', d.dealerName]" [matTooltip]="d.dealerName">{{ d.dealerName | dealerLabel }}</a>
+            <strong>{{ d.totalSales | currency: 'INR':'symbol':'1.0-0' }}</strong>
+          </li>
+        }
+      </ul>
+    </mat-card>
+    <mat-card class="highlight-card risk">
+      <h3><mat-icon>account_balance_wallet</mat-icon> High Outstanding</h3>
+      <ul>
+        @for (d of highOutstanding(); track d.dealerName) {
+          <li>
+            <a [routerLink]="['/dealers', d.dealerName]" [matTooltip]="d.dealerName">{{ d.dealerName | dealerLabel }}</a>
+            <strong>{{ d.outstandingAmount | currency: 'INR':'symbol':'1.0-0' }}</strong>
+          </li>
+        }
+      </ul>
+    </mat-card>
+    <mat-card class="highlight-card success">
+      <h3><mat-icon>payments</mat-icon> Best Collection</h3>
+      <ul>
+        @for (d of bestCollection(); track d.dealerName) {
+          <li>
+            <a [routerLink]="['/dealers', d.dealerName]" [matTooltip]="d.dealerName">{{ d.dealerName | dealerLabel }}</a>
+            <strong>{{ d.totalCollections | currency: 'INR':'symbol':'1.0-0' }}</strong>
+          </li>
+        }
+      </ul>
+    </mat-card>
+  </div>
+
+  <mat-form-field appearance="outline" class="search-field">
+    <mat-label>Search dealer</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  </mat-form-field>
+
+  <div class="table-card">
+    <table mat-table [dataSource]="filteredData()" class="bi-table">
+      <ng-container matColumnDef="dealerName">
+        <th mat-header-cell *matHeaderCellDef>Dealer</th>
+        <td mat-cell *matCellDef="let row">
+          <a class="dealer-link" [routerLink]="['/dealers', row.dealerName]" [matTooltip]="row.dealerName">
+            <strong>{{ row.dealerName | dealerLabel }}</strong>
+          </a>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="totalSales">
+        <th mat-header-cell *matHeaderCellDef>Sales</th>
+        <td mat-cell *matCellDef="let row">{{ row.totalSales | currency: 'INR':'symbol':'1.0-0' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="totalCollections">
+        <th mat-header-cell *matHeaderCellDef>Collections</th>
+        <td mat-cell *matCellDef="let row">{{ row.totalCollections | currency: 'INR':'symbol':'1.0-0' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="outstandingAmount">
+        <th mat-header-cell *matHeaderCellDef>Outstanding</th>
+        <td mat-cell *matCellDef="let row" class="outstanding">{{ row.outstandingAmount | currency: 'INR':'symbol':'1.0-0' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="lastTransaction">
+        <th mat-header-cell *matHeaderCellDef>Last Transaction</th>
+        <td mat-cell *matCellDef="let row">{{ row.lastTransaction }}</td>
+      </ng-container>
+      <ng-container matColumnDef="riskStatus">
+        <th mat-header-cell *matHeaderCellDef>Risk</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="risk-chip" [class]="riskClass(row.riskStatus)">{{ row.riskStatus }}</span>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+    </table>
+  </div>
+}

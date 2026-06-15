@@ -1,0 +1,58 @@
+<div class="filter-bar" [class.compact]="compact">
+  @if (!compact) {
+    <div class="filter-group">
+      <mat-icon>filter_list</mat-icon>
+      <span class="filter-label">Filters</span>
+    </div>
+  }
+
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Month</mat-label>
+    <mat-select [ngModel]="filters.month()" (ngModelChange)="filters.month.set($event)">
+      @for (m of months(); track m) {
+        <mat-option [value]="m">{{ m === 'all' ? 'All Months' : m }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Quarter</mat-label>
+    <mat-select [ngModel]="filters.quarter()" (ngModelChange)="filters.quarter.set($event)">
+      @for (q of quarters; track q) {
+        <mat-option [value]="q">{{ q === 'all' ? 'All Quarters' : q }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Employee</mat-label>
+    <mat-select [ngModel]="filters.employee()" (ngModelChange)="filters.employee.set($event)">
+      @for (e of employees(); track e) {
+        <mat-option [value]="e">{{ e === 'all' ? 'All Employees' : e }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Dealer</mat-label>
+    <mat-select [ngModel]="filters.dealer()" (ngModelChange)="filters.dealer.set($event)">
+      @for (d of dealers(); track d) {
+        <mat-option [value]="d">{{ d === 'all' ? 'All Dealers' : d }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Area</mat-label>
+    <mat-select [ngModel]="filters.area()" (ngModelChange)="filters.area.set($event)">
+      @for (a of areas(); track a) {
+        <mat-option [value]="a">{{ a === 'all' ? 'All Areas' : a }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <button mat-stroked-button class="reset-btn" (click)="reset()">
+    <mat-icon>restart_alt</mat-icon>
+    Reset
+  </button>
+</div>

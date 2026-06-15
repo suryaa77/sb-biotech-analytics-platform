@@ -1,0 +1,74 @@
+.page-hero {
+  margin-bottom: 24px;
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+}
+
+.toolbar {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.search-field {
+  min-width: 280px;
+  flex: 1;
+}
+
+.table-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.bi-table {
+  width: 100%;
+}
+
+.rank-cell {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.code {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.status-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-good {
+  background: rgba(5, 150, 105, 0.12);
+  color: var(--success);
+}
+
+.status-warn {
+  background: rgba(217, 119, 6, 0.12);
+  color: var(--warning);
+}
+
+.status-bad {
+  background: rgba(220, 38, 38, 0.1);
+  color: var(--danger);
+}

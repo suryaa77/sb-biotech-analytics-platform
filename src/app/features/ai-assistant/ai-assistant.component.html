@@ -1,0 +1,32 @@
+<app-page-header title="AI Assistant" subtitle="Ask natural language questions about your data" />
+
+<div class="ai-layout">
+  <mat-card class="chat-panel">
+    <div class="messages">
+      @for (msg of messages(); track $index) {
+        <div class="message" [class.user]="msg.role === 'user'" [class.assistant]="msg.role === 'assistant'">
+          <div class="bubble" [innerHTML]="formatContent(msg.content)"></div>
+          <span class="time">{{ msg.timestamp | date: 'shortTime' }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="input-row">
+      <mat-form-field appearance="outline" class="question-field">
+        <mat-label>Ask a question...</mat-label>
+        <input matInput [ngModel]="question()" (ngModelChange)="question.set($event)" (keyup.enter)="ask()" />
+      </mat-form-field>
+      <button mat-fab color="primary" (click)="ask()" [disabled]="!question().trim()">
+        <mat-icon>send</mat-icon>
+      </button>
+    </div>
+  </mat-card>
+
+  <mat-card class="suggestions">
+    <h3>Suggested Questions</h3>
+    @for (s of suggestions; track s) {
+      <button mat-stroked-button class="suggestion-btn" (click)="useSuggestion(s)">{{ s }}</button>
+    }
+    <p class="note">AI answers are computed locally from your uploaded Excel data — no data leaves your browser.</p>
+  </mat-card>
+</div>

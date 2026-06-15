@@ -1,0 +1,204 @@
+@if (!store.hasData()) {
+  <app-empty-state />
+} @else {
+  <section class="page-hero compact">
+    <h1>Dashboard</h1>
+    <p class="hero-tagline">SB BIOTECH Performance Intelligence</p>
+  </section>
+
+  <app-analysis-filters
+    [fields]="['month', 'quarter', 'employee', 'dealer', 'area']"
+  />
+
+  <div class="dashboard-main">
+    <div class="dashboard-primary">
+      <section class="bi-section compact-section">
+        <div class="kpi-grid">
+          <app-metric-card
+            label="Total Sales"
+            [value]="metrics().totalSales"
+            icon="trending_up"
+            iconBg="var(--primary-brand)"
+            [isCurrency]="true"
+            [large]="true"
+            [trend]="trendText(salesTrend())?.text ?? ''"
+            [trendUp]="trendText(salesTrend())?.up ?? true"
+          />
+          <app-metric-card
+            label="Total Collections"
+            [value]="metrics().totalCollections"
+            icon="payments"
+            iconBg="var(--success)"
+            [isCurrency]="true"
+            [trend]="trendText(collectionsTrend())?.text ?? ''"
+            [trendUp]="trendText(collectionsTrend())?.up ?? true"
+          />
+          <app-metric-card
+            label="Outstanding"
+            [value]="metrics().outstandingAmount"
+            icon="account_balance_wallet"
+            iconBg="var(--warning)"
+            [isCurrency]="true"
+          />
+          <app-metric-card
+            label="Target Achievement"
+            [value]="avgTargetAchievement()"
+            icon="flag"
+            iconBg="var(--accent)"
+            [isPercent]="true"
+          />
+        </div>
+      </section>
+
+      <section class="bi-section compact-section">
+        <h2 class="bi-section-title">Sales Performance</h2>
+        <div class="sales-layout">
+          <mat-card class="chart-card">
+            <div class="chart-header">
+              <h3>Sales by Employee</h3>
+            </div>
+            <app-chart
+              type="bar"
+              [horizontal]="true"
+              [compact]="true"
+              [labels]="chartLabels(salesByEmployee())"
+              [data]="chartValues(salesByEmployee())"
+              label="Sales"
+              color="var(--accent)"
+            />
+          </mat-card>
+          <mat-card class="table-card">
+            <div class="chart-header">
+              <h3>Top Employees</h3>
+            </div>
+            <table mat-table [dataSource]="topEmployeesTable()" class="mini-table">
+              <ng-container matColumnDef="rank">
+                <th mat-header-cell *matHeaderCellDef>#</th>
+                <td mat-cell *matCellDef="let row">{{ rankMedal(row.rank) }}</td>
+              </ng-container>
+              <ng-container matColumnDef="employee">
+                <th mat-header-cell *matHeaderCellDef>Employee</th>
+                <td mat-cell *matCellDef="let row">
+                  <a [routerLink]="['/employees', row.employeeCode || row.employeeName]">
+                    {{ row.employeeName || row.employeeCode }}
+                  </a>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="sales">
+                <th mat-header-cell *matHeaderCellDef>Sales</th>
+                <td mat-cell *matCellDef="let row">{{ row.totalSales | currency: 'INR':'symbol':'1.0-0' }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="employeeTableColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: employeeTableColumns"></tr>
+            </table>
+          </mat-card>
+        </div>
+        <mat-card class="chart-card trend-card">
+          <div class="chart-header"><h3>Sales Trend</h3></div>
+          <app-chart
+            type="line"
+            [filled]="false"
+            [compact]="true"
+            [labels]="chartLabels(salesTrend())"
+            [data]="chartValues(salesTrend())"
+            label="Sales"
+            color="var(--accent)"
+          />
+        </mat-card>
+      </section>
+
+      <section class="bi-section compact-section">
+        <h2 class="bi-section-title">Collections & Dealers</h2>
+        <div class="dual-chart-grid">
+          <mat-card class="chart-card">
+            <div class="chart-header"><h3>Collections Trend</h3></div>
+            <app-chart
+              type="line"
+              [filled]="true"
+              [compact]="true"
+              [labels]="chartLabels(collectionsTrend())"
+              [data]="chartValues(collectionsTrend())"
+              label="Collections"
+              color="var(--success)"
+            />
+          </mat-card>
+          <mat-card class="chart-card">
+            <div class="chart-header"><h3>Top Dealers</h3></div>
+            <app-chart
+              type="bar"
+              [horizontal]="true"
+              [compact]="true"
+              [labels]="chartLabels(salesByDealer())"
+              [data]="chartValues(salesByDealer())"
+              label="Sales"
+              color="var(--primary-brand)"
+            />
+          </mat-card>
+        </div>
+      </section>
+
+      <section class="bi-section compact-section">
+        <h2 class="bi-section-title">Collection Priorities</h2>
+        <div class="priority-grid">
+          @for (d of collectionPriorities(); track d.dealerName) {
+            <mat-card class="priority-card">
+              <span class="priority-rank">{{ $index + 1 }}</span>
+              <div class="priority-body">
+                <a
+                  class="priority-name"
+                  [routerLink]="['/dealers', d.dealerName]"
+                  [matTooltip]="d.dealerName"
+                >{{ d.dealerName | dealerLabel }}</a>
+                <span class="priority-amount">{{ d.outstandingAmount | number: '1.0-0' }}</span>
+              </div>
+            </mat-card>
+          } @empty {
+            <mat-card class="priority-card empty">No outstanding balances</mat-card>
+          }
+        </div>
+      </section>
+    </div>
+
+    <aside class="alerts-panel">
+      <mat-card class="alerts-card">
+        <h3><mat-icon>campaign</mat-icon> Management Alerts</h3>
+        <ul class="alert-list">
+          @for (alert of managementAlerts(); track alert.text) {
+            <li [class]="alert.type">
+              <mat-icon>{{ alert.icon }}</mat-icon>
+              <span>{{ alert.text }}</span>
+            </li>
+          }
+        </ul>
+      </mat-card>
+
+      <mat-card class="alerts-card">
+        <h3><mat-icon>groups</mat-icon> Target Progress</h3>
+        @for (emp of topEmployees(); track emp.employeeCode) {
+          <div class="progress-row">
+            <div class="progress-meta">
+              <span class="progress-name">{{ emp.employeeName || emp.employeeCode }}</span>
+              <span class="progress-pct">{{ emp.targetAchievement | number: '1.0-0' }}%</span>
+            </div>
+            <mat-progress-bar
+              mode="determinate"
+              [value]="emp.targetAchievement > 100 ? 100 : emp.targetAchievement"
+            />
+          </div>
+        }
+      </mat-card>
+
+      @if (highRiskDealers().length) {
+        <mat-card class="alerts-card risk-card">
+          <h3><mat-icon>warning</mat-icon> High Risk</h3>
+          @for (d of highRiskDealers(); track d.dealerName) {
+            <div class="risk-row">
+              <span [matTooltip]="d.dealerName">{{ d.dealerName | dealerLabel }}</span>
+              <strong>{{ d.amount | number: '1.0-0' }}</strong>
+            </div>
+          }
+        </mat-card>
+      }
+    </aside>
+  </div>
+}

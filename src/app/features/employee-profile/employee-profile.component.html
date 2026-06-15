@@ -1,0 +1,55 @@
+@if (!employee()) {
+  <app-page-header title="Employee Not Found" subtitle="Return to the employee list to select a profile" />
+  <button mat-stroked-button routerLink="/employees">
+    <mat-icon>arrow_back</mat-icon> Back to Employees
+  </button>
+} @else {
+  <app-page-header
+    [title]="employee()!.employeeName || employee()!.employeeCode"
+    [subtitle]="'Rank #' + employee()!.rank + ' · Employee Performance Profile'"
+  >
+    <button mat-stroked-button routerLink="/employees" actions>
+      <mat-icon>arrow_back</mat-icon> All Employees
+    </button>
+  </app-page-header>
+
+  <div class="profile-kpis">
+    <app-metric-card label="Total Sales" [value]="employee()!.totalSales" icon="trending_up" iconBg="#2563eb" [isCurrency]="true" />
+    <app-metric-card label="Collections" [value]="employee()!.totalCollections" icon="payments" iconBg="#059669" [isCurrency]="true" />
+    <app-metric-card label="Outstanding" [value]="outstanding()" icon="account_balance_wallet" iconBg="#d97706" [isCurrency]="true" />
+    <app-metric-card label="Target Achievement" [value]="employee()!.targetAchievement" icon="flag" iconBg="#0891b2" [isPercent]="true" />
+  </div>
+
+  <mat-card class="target-card">
+    <h3>Target Progress</h3>
+    <div class="target-row">
+      <span>{{ employee()!.targetAchievement | number: '1.0-0' }}% of target</span>
+      <mat-progress-bar mode="determinate" [value]="employee()!.targetAchievement > 100 ? 100 : employee()!.targetAchievement" />
+    </div>
+  </mat-card>
+
+  <div class="profile-grid">
+    <mat-card class="chart-card">
+      <h3>Monthly Performance History</h3>
+      <app-chart
+        type="line"
+        [filled]="true"
+        [labels]="monthlyLabels()"
+        [data]="monthlyValues()"
+        label="Sales"
+        color="#2563eb"
+      />
+    </mat-card>
+    <mat-card class="chart-card">
+      <h3>Dealer Coverage</h3>
+      <app-chart
+        type="bar"
+        [horizontal]="true"
+        [labels]="dealerLabels()"
+        [data]="dealerValues()"
+        label="Sales"
+        color="#7c3aed"
+      />
+    </mat-card>
+  </div>
+}

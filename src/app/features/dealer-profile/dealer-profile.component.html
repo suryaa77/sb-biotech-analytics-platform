@@ -1,0 +1,58 @@
+@if (!dealer()) {
+  <app-page-header title="Dealer Not Found" subtitle="Return to the dealer list to select a profile" />
+  <button mat-stroked-button routerLink="/dealers">
+    <mat-icon>arrow_back</mat-icon> Back to Dealers
+  </button>
+} @else {
+  <app-page-header
+    [title]="dealer()!.dealerName"
+    subtitle="Dealer account profile and collection status"
+  >
+    <button mat-stroked-button routerLink="/dealers" actions>
+      <mat-icon>arrow_back</mat-icon> All Dealers
+    </button>
+  </app-page-header>
+
+  <div class="status-banner" [class]="riskStatus().class">
+    <mat-icon>shield</mat-icon>
+    <span>{{ riskStatus().label }}</span>
+  </div>
+
+  <div class="profile-kpis">
+    <app-metric-card label="Total Sales" [value]="dealer()!.totalSales" icon="trending_up" iconBg="#2563eb" [isCurrency]="true" />
+    <app-metric-card label="Collections" [value]="dealer()!.totalCollections" icon="payments" iconBg="#059669" [isCurrency]="true" />
+    <app-metric-card label="Outstanding" [value]="dealer()!.outstandingAmount" icon="account_balance_wallet" iconBg="#d97706" [isCurrency]="true" />
+    <app-metric-card label="Aging Exposure" [value]="agingExposure()" icon="schedule" iconBg="#dc2626" [isCurrency]="true" />
+  </div>
+
+  <div class="detail-grid">
+    <mat-card class="detail-card">
+      <h3>Account Details</h3>
+      <dl>
+        <dt>Last Transaction</dt>
+        <dd>{{ lastTransaction() }}</dd>
+        <dt>Collection Status</dt>
+        <dd>{{ dealer()!.totalCollections >= dealer()!.totalSales * 0.8 ? 'On Track' : 'Needs Follow-up' }}</dd>
+        <dt>Risk Classification</dt>
+        <dd><span class="risk-chip" [class]="riskStatus().class">{{ riskStatus().label }}</span></dd>
+      </dl>
+    </mat-card>
+    <mat-card class="detail-card">
+      <h3>Recovery Recommendations</h3>
+      <ul class="recommendations">
+        @if (dealer()!.outstandingAmount > 50000) {
+          <li>Schedule immediate collection call with regional manager</li>
+        }
+        @if (agingExposure() > 0) {
+          <li>Review aging invoices exceeding 90 days</li>
+        }
+        @if (dealer()!.totalCollections < dealer()!.totalSales * 0.5) {
+          <li>Collection efficiency below 50% — escalate priority</li>
+        }
+        @if (dealer()!.outstandingAmount <= 30000) {
+          <li>Account within acceptable risk limits — maintain regular follow-up</li>
+        }
+      </ul>
+    </mat-card>
+  </div>
+}

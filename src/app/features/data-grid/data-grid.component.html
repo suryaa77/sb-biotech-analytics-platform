@@ -1,0 +1,130 @@
+<app-page-header title="Editable Data Grid" subtitle="Edit, add, or delete rows — dashboards update instantly" />
+
+@if (!hasData()) {
+  <app-empty-state />
+} @else {
+  <div class="toolbar">
+    <mat-form-field appearance="outline">
+      <mat-label>Search rows</mat-label>
+      <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </mat-form-field>
+    @if (activeSheet() === 'sales') {
+      <button mat-flat-button color="primary" (click)="addSalesRow()">
+        <mat-icon>add</mat-icon> Add Row
+      </button>
+    }
+  </div>
+
+  <mat-tab-group [selectedIndex]="activeSheet() === 'sales' ? 0 : activeSheet() === 'stock' ? 1 : 2" (selectedIndexChange)="activeSheet.set($event === 0 ? 'sales' : $event === 1 ? 'stock' : 'aging')">
+    <mat-tab label="Sales">
+      <div class="table-wrap">
+        <table mat-table [dataSource]="filteredSales()" class="edit-table">
+          <ng-container matColumnDef="date">
+            <th mat-header-cell *matHeaderCellDef>Date</th>
+            <td mat-cell *matCellDef="let row">
+              <input [value]="row.date" (change)="updateSalesCell(row, 'date', $any($event.target).value)" />
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="employeeCode">
+            <th mat-header-cell *matHeaderCellDef>Code</th>
+            <td mat-cell *matCellDef="let row">
+              <input [value]="row.employeeCode" (change)="updateSalesCell(row, 'employeeCode', $any($event.target).value)" />
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="employeeName">
+            <th mat-header-cell *matHeaderCellDef>Employee</th>
+            <td mat-cell *matCellDef="let row">
+              <input [value]="row.employeeName" (change)="updateSalesCell(row, 'employeeName', $any($event.target).value)" />
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="dealerName">
+            <th mat-header-cell *matHeaderCellDef>Dealer</th>
+            <td mat-cell *matCellDef="let row">
+              <input [value]="row.dealerName" (change)="updateSalesCell(row, 'dealerName', $any($event.target).value)" />
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="area">
+            <th mat-header-cell *matHeaderCellDef>Area</th>
+            <td mat-cell *matCellDef="let row">
+              <input [value]="row.area" (change)="updateSalesCell(row, 'area', $any($event.target).value)" />
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="sales">
+            <th mat-header-cell *matHeaderCellDef>Sales</th>
+            <td mat-cell *matCellDef="let row">
+              <input type="number" [value]="row.sales" (change)="updateSalesCell(row, 'sales', $any($event.target).value)" />
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="collections">
+            <th mat-header-cell *matHeaderCellDef>Collections</th>
+            <td mat-cell *matCellDef="let row">
+              <input type="number" [value]="row.collections" (change)="updateSalesCell(row, 'collections', $any($event.target).value)" />
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="outstanding">
+            <th mat-header-cell *matHeaderCellDef>Outstanding</th>
+            <td mat-cell *matCellDef="let row">
+              <input type="number" [value]="row.outstanding" (change)="updateSalesCell(row, 'outstanding', $any($event.target).value)" />
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let row">
+              <button mat-icon-button color="warn" (click)="deleteSalesRow(row.id)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="salesColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: salesColumns"></tr>
+        </table>
+      </div>
+    </mat-tab>
+
+    <mat-tab label="Stock">
+      <div class="table-wrap">
+        <table mat-table [dataSource]="filteredStock()" class="edit-table">
+          @for (col of ['product', 'openingStock', 'receivedStock', 'soldStock', 'closingStock']; track col) {
+            <ng-container [matColumnDef]="col">
+              <th mat-header-cell *matHeaderCellDef>{{ col }}</th>
+              <td mat-cell *matCellDef="let row">
+                <input [type]="col === 'product' ? 'text' : 'number'" [value]="row[col]" (change)="updateStockCell(row.id, col, $any($event.target).value)" />
+              </td>
+            </ng-container>
+          }
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let row">
+              <button mat-icon-button color="warn" (click)="deleteStockRow(row.id)"><mat-icon>delete</mat-icon></button>
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="stockColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: stockColumns"></tr>
+        </table>
+      </div>
+    </mat-tab>
+
+    <mat-tab label="Aging">
+      <div class="table-wrap">
+        <table mat-table [dataSource]="filteredAging()" class="edit-table">
+          @for (col of ['dealerName', 'invoiceNo', 'invoiceDate', 'amount', 'daysOutstanding']; track col) {
+            <ng-container [matColumnDef]="col">
+              <th mat-header-cell *matHeaderCellDef>{{ col }}</th>
+              <td mat-cell *matCellDef="let row">
+                <input [type]="['amount', 'daysOutstanding'].includes(col) ? 'number' : 'text'" [value]="row[col]" (change)="updateAgingCell(row.id, col, $any($event.target).value)" />
+              </td>
+            </ng-container>
+          }
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let row">
+              <button mat-icon-button color="warn" (click)="deleteAgingRow(row.id)"><mat-icon>delete</mat-icon></button>
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="agingColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: agingColumns"></tr>
+        </table>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+}

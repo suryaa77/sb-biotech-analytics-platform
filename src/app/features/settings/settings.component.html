@@ -1,0 +1,64 @@
+<app-page-header
+  title="Settings"
+  subtitle="Workspace preferences, appearance, and advanced tools"
+/>
+
+<div class="settings-layout">
+  <section class="settings-group">
+    <h2>Workspace</h2>
+    <div class="settings-grid">
+      <mat-card class="setting-card">
+        <div class="setting-icon"><mat-icon>table_chart</mat-icon></div>
+        <div class="setting-body">
+          <h3>Data Grid</h3>
+          <p>View and edit uploaded transaction data in a spreadsheet-style interface.</p>
+          <button mat-stroked-button routerLink="/data-grid">Open Data Grid</button>
+        </div>
+      </mat-card>
+      <mat-card class="setting-card">
+        <div class="setting-icon"><mat-icon>description</mat-icon></div>
+        <div class="setting-body">
+          <h3>Reports</h3>
+          <p>Export PDF and Excel reports for management distribution.</p>
+          <button mat-stroked-button routerLink="/reports">View Reports</button>
+        </div>
+      </mat-card>
+    </div>
+  </section>
+
+  <section class="settings-group">
+    <h2>Appearance</h2>
+    <mat-card class="setting-card wide">
+      <div class="setting-icon"><mat-icon>{{ theme.isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon></div>
+      <div class="setting-body">
+        <h3>Theme</h3>
+        <p>Choose light or dark mode for comfortable viewing during long review sessions.</p>
+        <button mat-stroked-button (click)="theme.toggle()">
+          Switch to {{ theme.isDark() ? 'Light' : 'Dark' }} Mode
+        </button>
+      </div>
+    </mat-card>
+  </section>
+
+  <section class="settings-group">
+    <h2>About</h2>
+    <mat-card class="about-card">
+      <div class="about-row">
+        <span>Application</span>
+        <strong>SB BIOTECH Analytics Platform</strong>
+      </div>
+      <div class="about-row">
+        <span>Company</span>
+        <strong>SB BIOTECH</strong>
+      </div>
+      <div class="about-row">
+        <span>Version</span>
+        <strong>1.0</strong>
+      </div>
+      <div class="about-row">
+        <span>Data Storage</span>
+        <strong>Browser Local (no server)</strong>
+      </div>
+    </mat-card>
+  </section>
+</div>

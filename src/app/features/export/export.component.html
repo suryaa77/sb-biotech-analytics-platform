@@ -1,0 +1,34 @@
+<app-page-header title="Export" subtitle="Download your updated data and summary reports" />
+
+@if (!store.hasData()) {
+  <app-empty-state />
+} @else {
+  <div class="export-grid">
+    <mat-card class="export-card">
+      <mat-icon>table_chart</mat-icon>
+      <h3>Updated Excel</h3>
+      <p>Download all sheets with your latest edits applied.</p>
+      <button mat-flat-button color="primary" (click)="exportExcel()">
+        <mat-icon>download</mat-icon> Download .xlsx
+      </button>
+    </mat-card>
+
+    <mat-card class="export-card">
+      <mat-icon>description</mat-icon>
+      <h3>CSV Export</h3>
+      <p>Export sales data as a comma-separated file.</p>
+      <button mat-stroked-button (click)="exportCsv()">
+        <mat-icon>download</mat-icon> Download .csv
+      </button>
+    </mat-card>
+
+    <mat-card class="export-card">
+      <mat-icon>picture_as_pdf</mat-icon>
+      <h3>PDF Summary</h3>
+      <p>Generate a dashboard summary report with key metrics.</p>
+      <button mat-stroked-button (click)="exportPdf()">
+        <mat-icon>download</mat-icon> Download .pdf
+      </button>
+    </mat-card>
+  </div>
+}

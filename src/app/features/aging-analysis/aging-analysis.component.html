@@ -1,0 +1,72 @@
+<section class="page-hero compact">
+  <h1>Aging Analysis</h1>
+  <p>Receivables aging and collection priorities for management action</p>
+</section>
+
+@if (!store.hasData()) {
+  <app-empty-state />
+} @else {
+  <app-analysis-filters [fields]="['dealer', 'agingBucket']" />
+
+  <div class="bucket-grid">
+    @for (bucket of buckets(); track bucket.label; let i = $index) {
+      <mat-card class="bucket-card" [ngClass]="bucketClass(bucket.label)">
+        <span class="bucket-label">{{ bucket.label }}</span>
+        <span class="bucket-amount">{{ bucket.amount | currency: 'INR':'symbol':'1.0-0' }}</span>
+        <span class="bucket-count">{{ bucket.count }} invoices</span>
+      </mat-card>
+    }
+  </div>
+
+  <div class="aging-layout">
+    <mat-card class="chart-panel">
+      <h3>Aging Distribution</h3>
+      <app-chart
+        type="doughnut"
+        [showLegend]="true"
+        [compact]="true"
+        [labels]="chartLabels(buckets())"
+        [data]="chartAmounts(buckets())"
+        [colors]="bucketColors"
+        label="Amount"
+      />
+    </mat-card>
+
+    <mat-card class="priority-panel">
+      <h3><mat-icon>follow_the_signs</mat-icon> Dealers Requiring Follow-Up</h3>
+      <table mat-table [dataSource]="priorityRows()" class="bi-table">
+        <ng-container matColumnDef="dealer">
+          <th mat-header-cell *matHeaderCellDef>Dealer</th>
+          <td mat-cell *matCellDef="let row">
+            <span [matTooltip]="row.dealer">{{ row.dealer | dealerLabel }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="outstanding">
+          <th mat-header-cell *matHeaderCellDef>Outstanding</th>
+          <td mat-cell *matCellDef="let row">{{ row.outstanding | currency: 'INR':'symbol':'1.0-0' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="days">
+          <th mat-header-cell *matHeaderCellDef>Days</th>
+          <td mat-cell *matCellDef="let row">{{ row.days }}</td>
+        </ng-container>
+        <ng-container matColumnDef="priority">
+          <th mat-header-cell *matHeaderCellDef>Priority</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="pri-chip" [class]="priorityClass(row.priority)">{{ row.priority }}</span>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="priorityColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: priorityColumns"></tr>
+      </table>
+    </mat-card>
+  </div>
+
+  @if (highRisk().length) {
+    <mat-card class="risk-banner">
+      <mat-icon>error</mat-icon>
+      <div>
+        <strong>{{ highRisk().length }} high-risk dealers</strong> with receivables over 90 days require immediate follow-up.
+      </div>
+    </mat-card>
+  }
+}

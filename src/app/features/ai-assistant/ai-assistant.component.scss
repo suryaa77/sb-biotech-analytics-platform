@@ -1,0 +1,106 @@
+.ai-layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 20px;
+  align-items: start;
+}
+
+.chat-panel {
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 500px;
+}
+
+.messages {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  max-height: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  max-width: 85%;
+
+  &.user {
+    align-self: flex-end;
+    .bubble {
+      background: #0284c7;
+      color: white;
+    }
+  }
+
+  &.assistant {
+    align-self: flex-start;
+    .bubble {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+    }
+  }
+}
+
+.bubble {
+  padding: 12px 16px;
+  border-radius: 12px;
+  line-height: 1.5;
+  font-size: 0.9rem;
+}
+
+.time {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  padding: 0 4px;
+}
+
+.input-row {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-top: 1px solid var(--border-color);
+  align-items: center;
+}
+
+.question-field {
+  flex: 1;
+}
+
+.suggestions {
+  padding: 20px;
+  border-radius: 12px;
+
+  h3 {
+    margin: 0 0 12px;
+    font-size: 0.95rem;
+  }
+}
+
+.suggestion-btn {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 8px;
+  white-space: normal;
+  line-height: 1.4;
+  height: auto;
+  padding: 10px 12px;
+}
+
+.note {
+  margin-top: 16px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .ai-layout {
+    grid-template-columns: 1fr;
+  }
+}

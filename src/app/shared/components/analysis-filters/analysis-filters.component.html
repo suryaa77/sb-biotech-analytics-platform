@@ -1,0 +1,92 @@
+<mat-card class="analysis-filters-card">
+  <div class="filters-header">
+    <mat-icon aria-hidden="true">tune</mat-icon>
+    <span>Analysis Filters</span>
+  </div>
+  <div class="filters-row">
+    @if (show('month')) {
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Month</mat-label>
+        <mat-select [ngModel]="draftMonth()" (ngModelChange)="draftMonth.set($event)">
+          @for (m of months(); track m) {
+            <mat-option [value]="m">{{ m === 'all' ? 'All Months' : m }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @if (show('quarter')) {
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Quarter</mat-label>
+        <mat-select [ngModel]="draftQuarter()" (ngModelChange)="draftQuarter.set($event)">
+          @for (q of quarters; track q) {
+            <mat-option [value]="q">{{ q === 'all' ? 'All Quarters' : q }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @if (show('employee')) {
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Employee</mat-label>
+        <mat-select [ngModel]="draftEmployee()" (ngModelChange)="draftEmployee.set($event)">
+          @for (e of employees(); track e) {
+            <mat-option [value]="e">{{ e === 'all' ? 'All Employees' : e }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @if (show('dealer')) {
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Dealer</mat-label>
+        <mat-select [ngModel]="draftDealer()" (ngModelChange)="draftDealer.set($event)">
+          @for (d of dealers(); track d) {
+            <mat-option [value]="d">{{ d === 'all' ? 'All Dealers' : d }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @if (show('area')) {
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Area</mat-label>
+        <mat-select [ngModel]="draftArea()" (ngModelChange)="draftArea.set($event)">
+          @for (a of areas(); track a) {
+            <mat-option [value]="a">{{ a === 'all' ? 'All Areas' : a }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @if (show('product')) {
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Product</mat-label>
+        <mat-select [ngModel]="draftProduct()" (ngModelChange)="draftProduct.set($event)">
+          @for (p of products(); track p) {
+            <mat-option [value]="p">{{ p === 'all' ? 'All Products' : p }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @if (show('category')) {
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Category</mat-label>
+        <mat-select [ngModel]="draftCategory()" (ngModelChange)="draftCategory.set($event)">
+          @for (c of categories(); track c) {
+            <mat-option [value]="c">{{ c === 'all' ? 'All Categories' : c }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @if (show('agingBucket')) {
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Aging Bucket</mat-label>
+        <mat-select [ngModel]="draftAgingBucket()" (ngModelChange)="draftAgingBucket.set($event)">
+          @for (b of agingBuckets; track b) {
+            <mat-option [value]="b">{{ b === 'all' ? 'All Buckets' : b }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <div class="filter-actions">
+      <button mat-flat-button color="primary" (click)="apply()">Apply Filters</button>
+      <button mat-stroked-button (click)="reset()">Reset</button>
+    </div>
+  </div>
+</mat-card>

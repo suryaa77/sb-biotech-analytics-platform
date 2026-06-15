@@ -1,0 +1,140 @@
+.summary-section {
+  margin-bottom: 32px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  font-size: 1.1rem;
+  font-weight: 600;
+
+  mat-icon {
+    color: var(--accent);
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.warnings-card {
+  padding: 16px 20px;
+  border-left: 4px solid var(--warning);
+  background: rgba(217, 119, 6, 0.08);
+}
+
+.warning-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.9rem;
+  line-height: 1.5;
+
+  mat-icon {
+    color: var(--warning);
+    flex-shrink: 0;
+  }
+
+  & + & {
+    margin-top: 10px;
+  }
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.validation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.validation-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px !important;
+
+  mat-icon {
+    color: var(--danger);
+  }
+
+  &.ok mat-icon {
+    color: var(--success);
+  }
+
+  strong {
+    display: block;
+    font-size: 0.9rem;
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+}
+
+.mapping-card {
+  padding: 20px !important;
+  margin-bottom: 14px;
+}
+
+.mapping-header {
+  margin-bottom: 16px;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    font-size: 1rem;
+  }
+
+  .file-meta {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+}
+
+.mapping-table {
+  width: 100%;
+}
+
+code {
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.history-card {
+  padding: 8px 0 !important;
+}
+
+.history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.9rem;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  span {
+    color: var(--text-muted);
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}

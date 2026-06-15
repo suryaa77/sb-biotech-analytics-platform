@@ -1,0 +1,57 @@
+<section class="page-hero compact">
+  <h1>Collections</h1>
+  <p>Collection performance and cash flow analysis</p>
+</section>
+
+@if (!store.hasData()) {
+  <app-empty-state />
+} @else {
+  <app-analysis-filters [fields]="['month', 'dealer']" />
+
+  <div class="kpi-grid">
+    <app-metric-card label="Total Collections" [value]="metrics().totalCollections" icon="payments" iconBg="var(--success)" [isCurrency]="true" [large]="true" />
+    <app-metric-card label="Outstanding" [value]="metrics().outstandingAmount" icon="account_balance_wallet" iconBg="var(--warning)" [isCurrency]="true" />
+    <app-metric-card label="Collection Rate" [value]="collectionRate()" icon="percent" iconBg="var(--accent)" [isPercent]="true" subtitle="Collections vs Sales" />
+  </div>
+
+  <div class="collections-layout">
+    <mat-card class="chart-card">
+      <h3>Collections Trend</h3>
+      <app-chart
+        type="line"
+        [filled]="true"
+        [compact]="true"
+        [labels]="chartLabels(metrics().collectionsTrend)"
+        [data]="chartValues(metrics().collectionsTrend)"
+        label="Collections"
+        color="var(--success)"
+      />
+    </mat-card>
+
+    <mat-card class="insights-card">
+      <h3>Collection Insights</h3>
+      <dl class="insight-list">
+        <div>
+          <dt>Collection Rate</dt>
+          <dd>{{ collectionInsights().collectionRate | number: '1.1-1' }}%</dd>
+        </div>
+        <div>
+          <dt>Best Collection Day</dt>
+          <dd>{{ collectionInsights().bestDay }} · {{ collectionInsights().bestDayAmount | currency: 'INR':'symbol':'1.0-0' }}</dd>
+        </div>
+        <div>
+          <dt>Highest Collection Dealer</dt>
+          <dd [title]="collectionInsights().topDealer">{{ collectionInsights().topDealer | dealerLabel }} · {{ collectionInsights().topDealerAmount | currency: 'INR':'symbol':'1.0-0' }}</dd>
+        </div>
+        <div>
+          <dt>Outstanding Balance</dt>
+          <dd>{{ collectionInsights().outstanding | currency: 'INR':'symbol':'1.0-0' }}</dd>
+        </div>
+        <div>
+          <dt>Collection Efficiency</dt>
+          <dd class="efficiency">{{ collectionInsights().efficiency }}</dd>
+        </div>
+      </dl>
+    </mat-card>
+  </div>
+}

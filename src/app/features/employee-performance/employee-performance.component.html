@@ -1,0 +1,80 @@
+<section class="page-hero compact">
+  <h1>Employee Performance</h1>
+  <p>Sales team ranking and target achievement for management review</p>
+</section>
+
+@if (!store.hasData()) {
+  <app-empty-state />
+} @else {
+  <app-analysis-filters [fields]="['employee', 'month', 'quarter']" />
+
+  <div class="toolbar">
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-label>Search employee</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Status</mat-label>
+      <mat-select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <mat-option value="all">All</mat-option>
+        <mat-option value="above">Above Target</mat-option>
+        <mat-option value="near">Near Target</mat-option>
+        <mat-option value="below">Below Target</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="table-card">
+    <table mat-table [dataSource]="pagedData()" class="bi-table">
+      <ng-container matColumnDef="rank">
+        <th mat-header-cell *matHeaderCellDef>Rank</th>
+        <td mat-cell *matCellDef="let row" class="rank-cell">{{ rankMedal(row.rank) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="employeeName">
+        <th mat-header-cell *matHeaderCellDef>Employee</th>
+        <td mat-cell *matCellDef="let row">
+          <a class="employee-link" [routerLink]="['/employees', row.employeeCode || row.employeeName]">
+            <strong>{{ row.employeeName || row.employeeCode }}</strong>
+          </a>
+          @if (row.employeeCode) {
+            <span class="code">{{ row.employeeCode }}</span>
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="totalSales">
+        <th mat-header-cell *matHeaderCellDef>Sales</th>
+        <td mat-cell *matCellDef="let row">{{ row.totalSales | currency: 'INR':'symbol':'1.0-0' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="totalCollections">
+        <th mat-header-cell *matHeaderCellDef>Collections</th>
+        <td mat-cell *matCellDef="let row">{{ row.totalCollections | currency: 'INR':'symbol':'1.0-0' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="outstanding">
+        <th mat-header-cell *matHeaderCellDef>Outstanding</th>
+        <td mat-cell *matCellDef="let row">{{ row.outstanding | currency: 'INR':'symbol':'1.0-0' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="targetAchievement">
+        <th mat-header-cell *matHeaderCellDef>Target %</th>
+        <td mat-cell *matCellDef="let row">{{ row.targetAchievement | number: '1.1-1' }}%</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="status-chip" [ngClass]="statusClass(row.targetAchievement)">
+            {{ statusLabel(row.targetAchievement) }}
+          </span>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+    </table>
+    <mat-paginator
+      [length]="filteredData().length"
+      [pageSize]="pageSize()"
+      [pageIndex]="pageIndex()"
+      [pageSizeOptions]="[5, 10, 25]"
+      (page)="onPage($event)"
+    />
+  </div>
+}

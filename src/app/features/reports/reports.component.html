@@ -1,0 +1,34 @@
+<section class="page-hero compact">
+  <h1>Reports</h1>
+  <p>Generate management-ready reports for review meetings and distribution</p>
+</section>
+
+@if (!store.hasData()) {
+  <app-empty-state />
+} @else {
+  <app-analysis-filters [fields]="['month', 'quarter']" />
+
+  <div class="reports-grid">
+    @for (report of reports; track report.id) {
+      <mat-card class="report-card">
+        <div class="report-icon">
+          <mat-icon>{{ report.icon }}</mat-icon>
+        </div>
+        <h3>{{ report.title }}</h3>
+        <p>{{ report.description }}</p>
+        <div class="report-actions">
+          @if (report.formats.includes('pdf')) {
+            <button mat-stroked-button (click)="exportReport(report, 'pdf')">
+              <mat-icon>picture_as_pdf</mat-icon> PDF Export
+            </button>
+          }
+          @if (report.formats.includes('excel')) {
+            <button mat-flat-button color="primary" (click)="exportReport(report, 'excel')">
+              <mat-icon>table_view</mat-icon> Excel Export
+            </button>
+          }
+        </div>
+      </mat-card>
+    }
+  </div>
+}

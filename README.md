@@ -1,91 +1,183 @@
 # SB BIOTECH Analytics Platform
 
-A modern Angular web application for SB BIOTECH to analyze Sales, Collections, Stock Position, Aging Analysis, Employee Performance, and Dealer Performance using uploaded Excel files.
+A business analytics dashboard built with Angular for tracking:
 
-**100% frontend — no backend, no database.** All processing happens in the browser.
+- Sales
+- Collections
+- Employee Performance
+- Dealer Performance
+- Aging Analysis
+- Stock Position
+
+The application allows users to upload Excel files, map columns, process data, and view analytics through dashboards and reports.
+
+---
 
 ## Tech Stack
 
-- Angular 19+ (standalone components)
+- Angular
+- TypeScript
 - Angular Material
-- SheetJS (xlsx)
+- SCSS
 - Chart.js
-- jsPDF (PDF export)
-- Vercel deployment
+- XLSX
 
-## Getting Started
+---
+
+## Run Locally
+
+Install dependencies:
 
 ```bash
-cd aqua-dashboard
 npm install
+```
+
+Start development server:
+
+```bash
 npm start
 ```
 
-Open http://localhost:4200
+Application URL:
 
-## Build
+```text
+http://localhost:4200
+```
+
+---
+
+## Project Structure
+
+```text
+src/app
+
+core/
+├── services/      # Business logic
+├── models/        # Interfaces & types
+├── utils/         # Helper functions
+
+features/
+├── dashboard/
+├── upload/
+├── processing-summary/
+├── employee-performance/
+├── dealer-performance/
+├── collections/
+├── aging-analysis/
+├── stock-position/
+├── reports/
+├── insights/
+└── settings/
+
+shared/
+├── components/
+└── pipes/
+
+layout/
+└── main-layout/
+```
+
+---
+
+## Important Files
+
+### Analytics Logic
+
+```text
+src/app/core/services/analytics.service.ts
+```
+
+Handles:
+
+- KPI calculations
+- Dashboard metrics
+- Employee rankings
+- Dealer rankings
+- Aging calculations
+
+### Excel Processing
+
+```text
+src/app/core/services/excel.service.ts
+```
+
+Handles:
+
+- Reading Excel files
+- Header detection
+- Worksheet parsing
+
+### Column Mapping
+
+```text
+src/app/core/services/mapping.service.ts
+```
+
+Handles:
+
+- Dynamic column mapping
+- Mapping validation
+- Mapping persistence
+
+---
+
+## Branch Strategy
+
+### develop
+
+Main development branch.
+
+All new work should be done here.
+
+### main
+
+Stable release branch.
+
+Changes should come through Pull Requests.
+
+Workflow:
+
+```text
+feature branch
+      ↓
+   develop
+      ↓
+     main
+```
+
+---
+
+## Before Pushing Changes
+
+Make sure:
 
 ```bash
 npm run build
 ```
 
-Output: `dist/aqua-dashboard/browser`
+runs successfully.
 
-## Deploy to Vercel
+Test:
 
-1. Push this repo to GitHub
-2. Import project in [Vercel](https://vercel.com)
-3. Set **Root Directory** to `aqua-dashboard`
-4. Build command: `npm run build`
-5. Output directory: `dist/aqua-dashboard/browser`
+- Dashboard
+- Upload Flow
+- Processing Summary
+- Reports
 
-Or use the Vercel CLI:
+---
 
-```bash
-cd aqua-dashboard
-npx vercel
-```
+## Notes for Developers
 
-## Excel File Format
+- Do not change KPI formulas without approval.
+- Do not change Excel parsing logic unless required.
+- UI changes should follow existing Angular Material patterns.
+- Keep business logic inside services, not components.
 
-You can upload **multiple separate Excel files** — one per data type. Column names do **not** need to match a fixed template.
+---
 
-### Supported file types
+## Maintainer
 
-| Type | Example columns in your file |
-|------|------------------------------|
-| **Sales** | Party Name, Debit, Employee Code, Date |
-| **Collections** | Party Name, Credit, Receipt Date |
-| **Stock Position** | Product, Opening, Received, Sold |
-| **Aging Analysis** | Dealer, Invoice No, Amount, Days |
-| **Employee Targets** | Employee Name, Target Amount |
+SB BIOTECH Analytics Platform
 
-### Upload workflow
-
-1. **Upload Files** — attach one or more Excel files by category
-2. **Header Row** — preview the raw Excel as-is, click the real header row (or enter row #), then **Apply Header Row**
-3. **Map Columns** — map your columns to business fields (e.g. Party Name → Dealer Name, Debit → Sales Amount)
-4. **Preview** — verify the first 20 mapped rows after header + column mapping
-5. **Process** — generate dashboards
-
-Works with title rows, merged cells, blank rows, and metadata above the actual headers.
-
-Column mappings are **saved in browser localStorage** and auto-applied on future uploads.
-
-Download the sample template from the **Upload** page for reference.
-
-## Features
-
-- **Excel Upload** — Drag & drop or file picker
-- **Dashboard** — KPI cards and charts
-- **Employee Performance** — Search, filter, sort
-- **Dealer Performance** — Outstanding tracking
-- **Aging Analysis** — 0-30, 31-60, 61-90, 90+ day buckets
-- **Stock Position** — Dead/slow/fast moving insights
-- **Editable Data Grid** — Edit cells, add/delete rows
-- **AI Assistant** — Natural language queries (client-side)
-- **Export** — Excel, CSV, PDF
-
-## License
-
-MIT
+Repository Owner:
+Surya Saketh Varma

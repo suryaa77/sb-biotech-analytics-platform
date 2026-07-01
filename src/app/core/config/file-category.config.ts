@@ -12,6 +12,7 @@ export const FILE_CATEGORIES: FileCategoryConfig[] = [
       { key: 'employeeName', label: 'Employee Name', required: false, type: 'string' },
       { key: 'dealerName', label: 'Dealer Name', required: true, type: 'string' },
       { key: 'area', label: 'Area / Region', required: false, type: 'string' },
+      { key: 'transactionType', label: 'Transaction Type (e.g. Voucher Type)', required: false, type: 'string' },
       { key: 'sales', label: 'Sales Amount (e.g. Debit)', required: true, type: 'number' },
       { key: 'collections', label: 'Collection Amount (e.g. Credit)', required: false, type: 'number' },
     ],

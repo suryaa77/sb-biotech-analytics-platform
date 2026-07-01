@@ -1,53 +1,101 @@
-.reports-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+.page-hero {
+  margin-bottom: 24px;
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+  }
+}
+
+.primary-report {
+  padding: 28px !important;
+  margin-bottom: 32px;
+  border-left: 4px solid var(--primary-brand);
+  display: flex;
+  flex-direction: column;
   gap: 20px;
 }
 
-.report-card {
-  padding: 24px !important;
+.report-hero {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: box-shadow 0.2s, transform 0.2s;
+  gap: 20px;
+  align-items: flex-start;
 
-  &:hover {
-    box-shadow: var(--shadow-md) !important;
-    transform: translateY(-2px);
+  > mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    color: var(--danger);
+    flex-shrink: 0;
   }
 
-  h3 {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 600;
+  h2 {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
   }
 
   p {
     margin: 0;
-    flex: 1;
-    font-size: 0.875rem;
     color: var(--text-muted);
     line-height: 1.5;
+    max-width: 560px;
   }
 }
 
-.report-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 4px;
+.employee-reports {
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+
+    h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+  }
 }
 
-.report-actions {
+.employee-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.employee-report-card {
+  padding: 16px 18px !important;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-color);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.emp-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+
+  .rank {
+    font-weight: 700;
+    color: var(--primary-brand);
+    font-size: 0.9rem;
+  }
+
+  strong {
+    display: block;
+    font-size: 0.95rem;
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
 }

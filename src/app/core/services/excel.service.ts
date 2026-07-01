@@ -17,6 +17,20 @@ import {
   StockRow,
 } from '../models/data.models';
 import { generateId, parseAmount, parseNumber } from '../utils/column-mapper';
+import { buildReviewContext, normalizeDate } from '../utils/date-utils';
+import { resolveActiveTargetQuarter, findQuarterTargetColumn, hasQuarterlyTargetColumns, type CalendarQuarter } from '../utils/quarter.utils';
+import { filterBusinessRows, isSummaryRow } from '../utils/row-filter.utils';
+import { suggestHeaderRow as detectHeaderRow } from '../utils/header-detection.utils';
+import {
+  SALE_SHEET_AMOUNT_COLUMN_INDEX,
+  SALE_SHEET_DEBIT_COLUMN_INDEX,
+  SALE_SHEET_TYPE_COLUMN_INDEX,
+  cellValueAtIndex,
+  isCreditNoteTransactionType,
+  isSalesTransactionType,
+  salesAmountForRow,
+  sheetUsesTransactionTypes,
+} from '../utils/sales-transaction.utils';
 
 const RAW_PREVIEW_LIMIT = 60;
 
@@ -51,12 +65,17 @@ export class ExcelService {
   }
 
   sheetToRawRows(sheet: XLSX.WorkSheet): string[][] {
-    if (!sheet['!ref']) return [];
+    const bounds = this.getSheetCellBounds(sheet);
+    if (!bounds) return [];
 
     const data = XLSX.utils.sheet_to_json<(string | number | boolean)[]>(sheet, {
       header: 1,
       defval: '',
       raw: false,
+      range: {
+        s: { r: bounds.minRow, c: bounds.minCol },
+        e: { r: bounds.maxRow, c: bounds.maxCol },
+      },
     });
 
     const rows = data.map((row) => row.map((cell) => (cell == null ? '' : String(cell))));
@@ -68,28 +87,32 @@ export class ExcelService {
     return rows;
   }
 
-  suggestHeaderRow(rawRows: string[][]): number {
-    if (!rawRows.length) return 0;
+  /** Scan all populated cells so rows after sparse blanks are not dropped. */
+  private getSheetCellBounds(
+    sheet: XLSX.WorkSheet
+  ): { minRow: number; minCol: number; maxRow: number; maxCol: number } | null {
+    let minRow = Number.POSITIVE_INFINITY;
+    let minCol = Number.POSITIVE_INFINITY;
+    let maxRow = 0;
+    let maxCol = 0;
+    let found = false;
 
-    let bestIdx = 0;
-    let bestScore = 0;
-    const scanLimit = Math.min(rawRows.length, 40);
-
-    for (let i = 0; i < scanLimit; i++) {
-      const row = rawRows[i];
-      const cells = row.map((c) => String(c).trim()).filter(Boolean);
-      if (cells.length < 2) continue;
-
-      const textLike = cells.filter((c) => !this.looksNumeric(c)).length;
-      const score = cells.length * 2 + textLike * 3 - i * 0.1;
-
-      if (score > bestScore) {
-        bestScore = score;
-        bestIdx = i;
-      }
+    for (const key of Object.keys(sheet)) {
+      if (key[0] === '!') continue;
+      const addr = XLSX.utils.decode_cell(key);
+      found = true;
+      minRow = Math.min(minRow, addr.r);
+      minCol = Math.min(minCol, addr.c);
+      maxRow = Math.max(maxRow, addr.r);
+      maxCol = Math.max(maxCol, addr.c);
     }
 
-    return bestIdx;
+    if (!found) return null;
+    return { minRow, minCol, maxRow, maxCol };
+  }
+
+  suggestHeaderRow(rawRows: string[][]): number {
+    return detectHeaderRow(rawRows);
   }
 
   applyHeaderToSheet(sheet: RawSheet): RawSheet {
@@ -170,14 +193,28 @@ export class ExcelService {
     );
     const stock = this.parseStock(files.stock, mappings.stock);
     const aging = this.parseAging(files.aging, mappings.aging);
-    const targets = this.parseTargets(files.targets, mappings.targets);
 
-    const sales = this.mergeSalesAndCollections(salesRows, collectionRows, targets);
+    const workbookName =
+      files.sales?.fileName ||
+      files.collections?.fileName ||
+      files.targets?.fileName ||
+      '';
+
+    const activeTargetQuarter = resolveActiveTargetQuarter({
+      workbookName,
+      salesRows: [...salesRows, ...collectionRows],
+    });
+
+    const targets = this.parseTargets(files.targets, mappings.targets, activeTargetQuarter);
+
+    const sales = filterBusinessRows(this.mergeSalesAndCollections(salesRows, collectionRows, targets));
 
     const sourceFiles: Record<string, string> = {};
     for (const [cat, file] of Object.entries(files)) {
       if (file) sourceFiles[cat] = file.fileName;
     }
+
+    const uploadedAt = new Date();
 
     const processingSummary = this.buildProcessingSummary(
       salesRows,
@@ -193,9 +230,13 @@ export class ExcelService {
       aging,
       employeeTargets: targets,
       sourceFiles,
-      fileName: Object.values(sourceFiles).join(', ') || '',
-      uploadedAt: new Date(),
+      fileName: workbookName || Object.values(sourceFiles).join(', ') || '',
+      uploadedAt,
       processingSummary,
+      reviewContext: {
+        ...buildReviewContext(sales, workbookName, uploadedAt),
+        activeTargetQuarter: activeTargetQuarter ?? undefined,
+      },
     };
   }
 
@@ -260,12 +301,12 @@ export class ExcelService {
 
     return {
       salesRowsImported: salesRows.length,
-      salesAmountTotal,
+      salesAmountTotal: Math.round(salesAmountTotal),
       collectionsRowsImported:
         collectionRows.length > 0
           ? collectionRows.length
           : salesRows.filter((r) => r.collections > 0).length,
-      collectionsAmountTotal,
+      collectionsAmountTotal: Math.round(collectionsAmountTotal),
       uniqueDealers: dealers.size,
       uniqueEmployees: employees.size,
       mergedRowsTotal: mergedSales.length,
@@ -372,28 +413,103 @@ export class ExcelService {
     const sheet = this.getActiveSheet(file);
     if (!sheet?.headerApplied) return [];
 
-    return sheet.rows.map((row) => {
-      const mapped = this.mapRowToBusiness(row, mapping);
-      const salesVal = parseAmount(mapped['sales']);
-      const collectionVal = parseAmount(mapped['collections']);
+    const columns = sheet.columns;
+    const usesTransactionTypes =
+      mode === 'sales' ? this.detectTransactionTypes(sheet.rows, mapping, columns) : false;
 
-      const sales = mode === 'sales' ? salesVal : 0;
-      const collections =
-        mode === 'collections' ? collectionVal : mode === 'sales' ? collectionVal : 0;
+    return filterBusinessRows(
+      sheet.rows
+        .map((row) => {
+          const mapped = this.mapRowToBusiness(row, mapping);
+          const transactionType = this.resolveTransactionType(row, mapping, columns);
+          const salesVal = this.resolveSalesAmount(row, mapping, columns, mapped);
+          const collectionVal = parseAmount(mapped['collections']);
 
-      return {
-        id: generateId(),
-        date: String(mapped['date'] ?? '').trim(),
-        employeeCode: String(mapped['employeeCode'] ?? '').trim(),
-        employeeName: String(mapped['employeeName'] ?? '').trim(),
-        dealerName: String(mapped['dealerName'] ?? '').trim(),
-        area: String(mapped['area'] ?? '').trim(),
-        sales,
-        collections,
-        outstanding: 0,
-        target: 0,
-      };
-    });
+          const sales =
+            mode === 'sales'
+              ? salesAmountForRow(transactionType, salesVal, usesTransactionTypes)
+              : 0;
+          const collections = mode === 'collections' ? collectionVal : 0;
+
+          return {
+            id: generateId(),
+            date: normalizeDate(mapped['date']),
+            employeeCode: String(mapped['employeeCode'] ?? '').trim(),
+            employeeName: String(mapped['employeeName'] ?? '').trim(),
+            dealerName: String(mapped['dealerName'] ?? '').trim(),
+            area: String(mapped['area'] ?? '').trim(),
+            sales,
+            collections,
+            outstanding: 0,
+            target: 0,
+            transactionType,
+          };
+        })
+        .filter(
+          (row) =>
+            mode !== 'sales' ||
+            !usesTransactionTypes ||
+            row.sales !== 0 ||
+            row.collections > 0
+        )
+    );
+  }
+
+  private detectTransactionTypes(
+    rows: Record<string, unknown>[],
+    mapping: ColumnMappingConfig,
+    columns: string[]
+  ): boolean {
+    const types = rows.map((row) =>
+      String(this.resolveTransactionType(row, mapping, columns) ?? '').trim()
+    );
+    return sheetUsesTransactionTypes(types);
+  }
+
+  private resolveTransactionType(
+    row: Record<string, unknown>,
+    mapping: ColumnMappingConfig,
+    columns: string[]
+  ): string {
+    const mappedCol = mapping.fields['transactionType'];
+    if (mappedCol) {
+      const value = this.resolveCell(row, mappedCol);
+      if (String(value ?? '').trim()) return String(value).trim();
+    }
+    const fallback = cellValueAtIndex(row, columns, SALE_SHEET_TYPE_COLUMN_INDEX);
+    return String(fallback ?? '').trim();
+  }
+
+  private resolveSalesAmount(
+    row: Record<string, unknown>,
+    mapping: ColumnMappingConfig,
+    columns: string[],
+    mapped: Record<string, unknown>
+  ): number {
+    const transactionType = String(
+      mapped['transactionType'] ??
+        cellValueAtIndex(row, columns, SALE_SHEET_TYPE_COLUMN_INDEX) ??
+        ''
+    ).trim();
+
+    const usesTypes =
+      isSalesTransactionType(transactionType) || isCreditNoteTransactionType(transactionType);
+
+    if (usesTypes && isCreditNoteTransactionType(transactionType)) {
+      const mappedDebit = mapping.fields['sales'];
+      if (mappedDebit) {
+        const debitVal = parseAmount(this.resolveCell(row, mappedDebit));
+        if (debitVal > 0) return debitVal;
+      }
+      return parseAmount(cellValueAtIndex(row, columns, SALE_SHEET_DEBIT_COLUMN_INDEX));
+    }
+
+    const mappedCol = mapping.fields['sales'];
+    if (mappedCol) {
+      const value = parseAmount(this.resolveCell(row, mappedCol));
+      if (value > 0) return value;
+    }
+    return parseAmount(cellValueAtIndex(row, columns, SALE_SHEET_AMOUNT_COLUMN_INDEX));
   }
 
   private parseStock(
@@ -430,42 +546,169 @@ export class ExcelService {
     if (!file || !mapping) return [];
     const sheet = this.getActiveSheet(file);
     if (!sheet?.headerApplied) return [];
+    return this.parseAgingRows(sheet.rows, mapping);
+  }
 
-    return sheet.rows.map((row) => {
+  /** Parse a raw sheet using structure-based column mapping (Tally aging exports). */
+  parseAgingFromRawSheet(sheet: RawSheet, headerRowIndex?: number): AgingRow[] {
+    const sheetWithHeader =
+      headerRowIndex != null ? { ...sheet, headerRowIndex } : sheet;
+    const applied = this.applyHeaderToSheet(sheetWithHeader);
+    if (!applied.headerApplied || !applied.rows.length) return [];
+    const mapping = this.buildAutoAgingMapping(applied.columns);
+    return this.parseAgingRows(applied.rows, mapping);
+  }
+
+  /** Find the sheet and header row that contain aging invoice columns. */
+  findAgingParseTarget(sheets: RawSheet[]): { sheet: RawSheet; headerRowIndex: number } | null {
+    let best: { sheet: RawSheet; headerRowIndex: number; score: number } | null = null;
+
+    for (const sheet of sheets) {
+      if (!sheet.rawRows.length) continue;
+      const scanLimit = Math.min(sheet.rawRows.length, 45);
+      for (let i = 0; i < scanLimit; i++) {
+        const score = this.scoreAgingHeaderRow(sheet.rawRows[i] ?? []);
+        if (!best || score > best.score) {
+          best = { sheet, headerRowIndex: i, score };
+        }
+      }
+    }
+
+    if (!best || best.score < 4) return null;
+    return { sheet: best.sheet, headerRowIndex: best.headerRowIndex };
+  }
+
+  validateAgingColumns(columns: string[]): string[] {
+    const mapping = this.buildAutoAgingMapping(columns);
+    const fields = mapping.fields;
+    const errors: string[] = [];
+    if (!fields['dealerName']) errors.push('Missing dealer or party name column.');
+    if (!fields['invoiceNo'] && !fields['voucherNo']) errors.push('Missing invoice or voucher number column.');
+    if (!fields['amount']) errors.push('Missing outstanding or balance amount column.');
+    return errors;
+  }
+
+  private scoreAgingHeaderRow(headerRow: string[]): number {
+    const normalized = headerRow.map((c) =>
+      String(c).toLowerCase().replace(/[^a-z0-9]/g, '')
+    );
+    const has = (tokens: string[]) =>
+      tokens.some((t) => normalized.some((h) => h.includes(t) || t.includes(h)));
+
+    let score = 0;
+    if (has(['dealer', 'party', 'customer', 'ledger', 'particulars'])) score += 2;
+    if (has(['invoice', 'voucher', 'billno', 'refno'])) score += 2;
+    if (has(['outstanding', 'balance', 'pending', 'closingbalance', 'dueamount'])) score += 2;
+    if (has(['days', 'aging', 'bucket', 'overdue'])) score += 2;
+    if (has(['invoicedate', 'billdate', 'billeddate'])) score += 1;
+    if (has(['duedate', 'due'])) score += 1;
+    return score;
+  }
+
+  buildAutoAgingMapping(columns: string[]): ColumnMappingConfig {
+    const fields: Record<string, string> = {};
+    for (const col of columns) {
+      const norm = col.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!fields['dealerName'] && /party|dealer|customer|ledger|account|particulars/.test(norm)) {
+        fields['dealerName'] = col;
+      } else if (!fields['invoiceNo'] && /invoice|voucher|billno|refno|billnumber/.test(norm)) {
+        fields['invoiceNo'] = col;
+      } else if (!fields['voucherNo'] && /voucher/.test(norm)) {
+        fields['voucherNo'] = col;
+      } else if (!fields['invoiceDate'] && /invoicedate|billdate/.test(norm)) {
+        fields['invoiceDate'] = col;
+      } else if (!fields['dueDate'] && /duedate/.test(norm)) {
+        fields['dueDate'] = col;
+      } else if (!fields['amount'] && /outstanding|balance|pending|closing|dueamount/.test(norm)) {
+        fields['amount'] = col;
+      } else if (!fields['daysOutstanding'] && /days|aging|overdue|age/.test(norm)) {
+        fields['daysOutstanding'] = col;
+      } else if (!fields['bucket'] && /bucket|slab/.test(norm)) {
+        fields['bucket'] = col;
+      }
+    }
+    return {
+      sheetName: '',
+      headerRowIndex: 0,
+      fields,
+    };
+  }
+
+  private parseAgingRows(
+    rows: Record<string, unknown>[],
+    mapping: ColumnMappingConfig
+  ): AgingRow[] {
+    const parsed: AgingRow[] = [];
+    for (const row of rows) {
       const mapped = this.mapRowToBusiness(row, mapping);
+      const dealerName =
+        String(mapped['dealerName'] ?? mapped['partyName'] ?? '').trim();
+      if (!dealerName || isSummaryRow({ dealerName })) continue;
+
       let days = parseNumber(mapped['daysOutstanding']);
-      const invoiceDate = String(mapped['invoiceDate'] ?? '');
+      const invoiceDate = normalizeDate(String(mapped['invoiceDate'] ?? ''));
+      const dueDate = normalizeDate(String(mapped['dueDate'] ?? ''));
+      const bucket = String(mapped['bucket'] ?? mapped['agingBucket'] ?? '').trim();
+      const corrections: string[] = [];
+
+      if (!days && dueDate) {
+        days = this.daysSince(dueDate);
+        corrections.push('daysOutstanding');
+      }
       if (!days && invoiceDate) {
         days = this.daysSince(invoiceDate);
+        corrections.push('daysOutstanding');
       }
 
-      return {
+      const amount = parseAmount(mapped['amount'] ?? mapped['outstanding'] ?? mapped['balance']);
+      const voucherNo = String(mapped['voucherNo'] ?? '').trim();
+
+      parsed.push({
         id: generateId(),
-        dealerName: String(mapped['dealerName'] ?? ''),
-        invoiceNo: String(mapped['invoiceNo'] ?? ''),
+        dealerName,
+        invoiceNo: String(mapped['invoiceNo'] ?? '').trim(),
+        voucherNo: voucherNo || undefined,
         invoiceDate,
-        amount: parseNumber(mapped['amount']),
+        dueDate: dueDate || undefined,
+        amount,
         daysOutstanding: days,
-      };
-    });
+        bucket: bucket || undefined,
+        reviewStatus: 'pending',
+        autoCorrectedFields: corrections.length ? corrections : undefined,
+      });
+    }
+    return parsed;
   }
 
   private parseTargets(
     file: UploadedFileInfo | undefined,
-    mapping: ColumnMappingConfig | undefined
+    mapping: ColumnMappingConfig | undefined,
+    activeQuarter: CalendarQuarter | null = null
   ): EmployeeTargetRow[] {
     if (!file || !mapping) return [];
     const sheet = this.getActiveSheet(file);
     if (!sheet?.headerApplied) return [];
 
-    return sheet.rows.map((row) => {
-      const mapped = this.mapRowToBusiness(row, mapping);
-      return {
-        employeeCode: String(mapped['employeeCode'] ?? ''),
-        employeeName: String(mapped['employeeName'] ?? ''),
-        target: parseNumber(mapped['target']),
-      };
-    });
+    const columns = sheet.columns;
+    const quarterCol =
+      activeQuarter && hasQuarterlyTargetColumns(columns)
+        ? findQuarterTargetColumn(columns, activeQuarter)
+        : mapping.fields['target'] ?? null;
+
+    return sheet.rows
+      .map((row) => {
+        const mapped = this.mapRowToBusiness(row, mapping);
+        const targetValue =
+          quarterCol && quarterCol !== mapping.fields['target']
+            ? this.resolveCell(row, quarterCol)
+            : mapped['target'];
+        return {
+          employeeCode: String(mapped['employeeCode'] ?? '').trim(),
+          employeeName: String(mapped['employeeName'] ?? '').trim(),
+          target: parseNumber(targetValue),
+        };
+      })
+      .filter((t) => !isSummaryRow(t) && (t.employeeCode || t.employeeName));
   }
 
   private mergeSalesAndCollections(
@@ -488,33 +731,14 @@ export class ExcelService {
       return { ...row, target };
     };
 
-    if (!collectionRows.length) {
-      return salesRows.map((r) => {
-        const outstanding = r.outstanding || Math.max(0, r.sales - r.collections);
-        return applyTarget({ ...r, outstanding });
-      });
-    }
+    const merged = salesRows.map(applyTarget);
 
-    const merged = [...salesRows.map(applyTarget)];
-
+    // Receipts are separate Tally vouchers (different dates from sales invoices).
+    // Attribute collections by dealer + employee on standalone rows; outstanding
+    // is derived at aggregate level in buildAnalyticsSnapshot().
     for (const colRow of collectionRows) {
-      const matchIdx = merged.findIndex(
-        (s) =>
-          s.dealerName === colRow.dealerName &&
-          s.employeeCode === colRow.employeeCode &&
-          s.date === colRow.date
-      );
-
-      if (matchIdx >= 0) {
-        merged[matchIdx] = {
-          ...merged[matchIdx],
-          collections: merged[matchIdx].collections + colRow.collections,
-          employeeName: merged[matchIdx].employeeName || colRow.employeeName,
-          area: merged[matchIdx].area || colRow.area,
-        };
-      } else {
-        merged.push(applyTarget({ ...colRow, sales: 0 }));
-      }
+      if (colRow.collections <= 0) continue;
+      merged.push(applyTarget({ ...colRow, sales: 0, outstanding: 0 }));
     }
 
     return merged.map((r) => ({

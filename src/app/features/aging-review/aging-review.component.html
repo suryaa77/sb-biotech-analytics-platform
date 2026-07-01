@@ -1,0 +1,169 @@
+<section class="page-hero compact">
+  <div class="hero-row">
+    <div>
+      <h1>Review &amp; Edit Aging</h1>
+      <p>Correct Tally aging data before management analytics — all changes save automatically.</p>
+    </div>
+    <a mat-stroked-button routerLink="/aging/analytics"><mat-icon>analytics</mat-icon> View Analytics</a>
+  </div>
+</section>
+
+@if (!reviewSvc.hasAgingData()) {
+  <app-empty-state workflow="aging" />
+} @else {
+  @if (review.hasContext()) { <app-review-context-banner /> }
+
+  <div class="progress-strip">
+    <mat-card><span>Total</span><strong>{{ reviewSvc.progress().total | number }}</strong></mat-card>
+    <mat-card><span>Reviewed</span><strong>{{ reviewSvc.progress().reviewed | number }}</strong></mat-card>
+    <mat-card><span>Pending</span><strong>{{ reviewSvc.progress().pending | number }}</strong></mat-card>
+    <mat-card class="warn"><span>Errors</span><strong>{{ reviewSvc.progress().errors | number }}</strong></mat-card>
+    <mat-card><span>Warnings</span><strong>{{ reviewSvc.progress().warnings | number }}</strong></mat-card>
+    <mat-card class="accent"><span>Complete</span><strong>{{ reviewSvc.progress().completionPct }}%</strong></mat-card>
+  </div>
+
+  <div class="toolbar">
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-label>Search</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [ngModel]="reviewSvc.search()" (ngModelChange)="reviewSvc.search.set($event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Employee</mat-label>
+      <mat-select [ngModel]="reviewSvc.employeeFilter()" (ngModelChange)="reviewSvc.employeeFilter.set($event)">
+        <mat-option value="all">All</mat-option>
+        @for (e of reviewSvc.employeeOptions(); track e) { <mat-option [value]="e">{{ e }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Region</mat-label>
+      <mat-select [ngModel]="reviewSvc.regionFilter()" (ngModelChange)="reviewSvc.regionFilter.set($event)">
+        <mat-option value="all">All</mat-option>
+        @for (r of reviewSvc.regionOptions(); track r) { <mat-option [value]="r">{{ r }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Bucket</mat-label>
+      <mat-select [ngModel]="reviewSvc.bucketFilter()" (ngModelChange)="reviewSvc.bucketFilter.set($event)">
+        <mat-option value="all">All</mat-option>
+        @for (b of reviewSvc.bucketOptions; track b) { <mat-option [value]="b">{{ b }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-checkbox [ngModel]="reviewSvc.onlyErrors()" (ngModelChange)="reviewSvc.onlyErrors.set($event)">Only errors</mat-checkbox>
+    <mat-checkbox [ngModel]="reviewSvc.onlyEdited()" (ngModelChange)="reviewSvc.onlyEdited.set($event)">Only edited</mat-checkbox>
+    <mat-checkbox [ngModel]="reviewSvc.highRiskOnly()" (ngModelChange)="reviewSvc.highRiskOnly.set($event)">High risk</mat-checkbox>
+  </div>
+
+  <div class="action-bar">
+    <button mat-icon-button matTooltip="Undo" [disabled]="!reviewSvc.canUndo()" (click)="reviewSvc.undo()"><mat-icon>undo</mat-icon></button>
+    <button mat-icon-button matTooltip="Redo" [disabled]="!reviewSvc.canRedo()" (click)="reviewSvc.redo()"><mat-icon>redo</mat-icon></button>
+    <button mat-stroked-button (click)="reviewSvc.addInvoice()"><mat-icon>add</mat-icon> Add</button>
+    <button mat-stroked-button (click)="markSelectedReviewed()" [disabled]="!reviewSvc.selectedCount()">Mark reviewed</button>
+    <button mat-flat-button color="primary" (click)="reviewSvc.exportReviewedAging()"><mat-icon>download</mat-icon> Export Reviewed</button>
+    <span class="count">{{ reviewSvc.filteredRows().length }} rows · {{ reviewSvc.selectedCount() }} selected</span>
+  </div>
+
+  <div class="review-layout">
+    <mat-card class="grid-card">
+      <div class="grid-header">
+        <span class="col chk"></span>
+        <span class="col dealer">Dealer</span>
+        <span class="col emp">Employee</span>
+        <span class="col region">Region</span>
+        <span class="col inv">Invoice</span>
+        <span class="col date">Date</span>
+        <span class="col due">Due</span>
+        <span class="col amt">Outstanding</span>
+        <span class="col days">Days</span>
+        <span class="col bucket">Bucket</span>
+        <span class="col pri">Priority</span>
+        <span class="col act"></span>
+      </div>
+      <cdk-virtual-scroll-viewport itemSize="44" class="grid-viewport">
+        <div class="grid-row" *cdkVirtualFor="let row of reviewSvc.filteredRows(); trackBy: trackRow">
+          <span class="col chk">
+            <mat-checkbox [checked]="reviewSvc.isSelected(row.id)" (change)="reviewSvc.toggleSelect(row.id)" />
+          </span>
+          <span class="col dealer" [ngClass]="cellClass(row.id, 'dealerName')">
+            <input [value]="row.dealerName" (change)="reviewSvc.updateCell(row.id, 'dealerName', $any($event.target).value)" />
+            @if (row.needsMapping) { <span class="badge warn">Needs Mapping</span> }
+          </span>
+          <span class="col emp">{{ row.employeeName }}</span>
+          <span class="col region">{{ row.region }}</span>
+          <span class="col inv" [ngClass]="cellClass(row.id, 'invoiceNo')">
+            <input [value]="row.invoiceNo" (change)="reviewSvc.updateCell(row.id, 'invoiceNo', $any($event.target).value)" />
+          </span>
+          <span class="col date" [ngClass]="cellClass(row.id, 'invoiceDate')">
+            <input type="date" [value]="row.invoiceDate" (change)="reviewSvc.updateCell(row.id, 'invoiceDate', $any($event.target).value)" />
+          </span>
+          <span class="col due" [ngClass]="cellClass(row.id, 'dueDate')">
+            <input type="date" [value]="row.dueDate ?? ''" (change)="reviewSvc.updateCell(row.id, 'dueDate', $any($event.target).value)" />
+          </span>
+          <span class="col amt" [ngClass]="cellClass(row.id, 'amount')">
+            <input type="number" [value]="row.amount" (change)="reviewSvc.updateCell(row.id, 'amount', $any($event.target).value)" />
+          </span>
+          <span class="col days" [ngClass]="cellClass(row.id, 'daysOutstanding')">
+            <input type="number" [value]="row.daysOutstanding" (change)="reviewSvc.updateCell(row.id, 'daysOutstanding', $any($event.target).value)" />
+          </span>
+          <span class="col bucket" [ngClass]="cellClass(row.id, 'bucket')">
+            <select [value]="row.bucketLabel" (change)="reviewSvc.correctBucket(row.id, $any($event.target).value)">
+              @for (b of reviewSvc.bucketOptions; track b) { <option [value]="b">{{ b }}</option> }
+            </select>
+          </span>
+          <span class="col pri"><span class="pri-chip" [class]="'pri-' + row.priority.toLowerCase()">{{ row.priority }}</span></span>
+          <span class="col act">
+            <button mat-icon-button matTooltip="Duplicate" (click)="reviewSvc.duplicateRow(row.id)"><mat-icon>content_copy</mat-icon></button>
+            <button mat-icon-button color="warn" matTooltip="Delete" (click)="reviewSvc.deleteInvoice(row.id)"><mat-icon>delete</mat-icon></button>
+          </span>
+        </div>
+      </cdk-virtual-scroll-viewport>
+    </mat-card>
+
+    <aside class="side-panels">
+      <mat-expansion-panel [expanded]="reviewSvc.validationPanelOpen()" (opened)="reviewSvc.validationPanelOpen.set(true)" (closed)="reviewSvc.validationPanelOpen.set(false)">
+        <mat-expansion-panel-header>
+          <mat-panel-title><mat-icon>fact_check</mat-icon> Validation ({{ reviewSvc.validationSummary().errors }} errors)</mat-panel-title>
+        </mat-expansion-panel-header>
+        <ul class="issue-list">
+          @for (issue of reviewSvc.validationIssues(); track issue.rowId + issue.message) {
+            <li [class]="issue.severity"><strong>{{ issue.dealerName || 'Row' }}</strong> — {{ issue.message }}</li>
+          }
+        </ul>
+      </mat-expansion-panel>
+
+      <mat-card class="bulk-card">
+        <h3>Bulk actions</h3>
+        <mat-form-field appearance="outline"><mat-label>Employee</mat-label><input matInput [ngModel]="bulkEmployee()" (ngModelChange)="bulkEmployee.set($event)" /></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Region</mat-label><input matInput [ngModel]="bulkRegion()" (ngModelChange)="bulkRegion.set($event)" /></mat-form-field>
+        <button mat-stroked-button (click)="runBulkAssign()" [disabled]="!reviewSvc.selectedCount()">Assign to selected</button>
+        <mat-form-field appearance="outline">
+          <mat-label>Bucket</mat-label>
+          <mat-select [ngModel]="bulkBucket()" (ngModelChange)="bulkBucket.set($event)">
+            @for (b of reviewSvc.bucketOptions; track b) { <mat-option [value]="b">{{ b }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <button mat-stroked-button (click)="runBulkBucket()" [disabled]="!reviewSvc.selectedCount()">Move bucket</button>
+      </mat-card>
+
+      <mat-card class="bulk-card">
+        <h3>Dealer mapping</h3>
+        <mat-form-field appearance="outline"><mat-label>Dealer</mat-label><input matInput [ngModel]="mappingDealer()" (ngModelChange)="mappingDealer.set($event)" /></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Employee</mat-label><input matInput [ngModel]="mappingEmployee()" (ngModelChange)="mappingEmployee.set($event)" /></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Region</mat-label><input matInput [ngModel]="mappingRegion()" (ngModelChange)="mappingRegion.set($event)" /></mat-form-field>
+        <button mat-stroked-button (click)="applyDealerMapping()">Save mapping</button>
+      </mat-card>
+
+      @if (reviewSvc.deletedRowsList().length) {
+        <mat-card class="bulk-card">
+          <h3>Restore deleted</h3>
+          @for (r of reviewSvc.deletedRowsList().slice(0, 5); track r.id) {
+            <div class="restore-row">
+              <span>{{ r.dealerName }} · {{ r.invoiceNo }}</span>
+              <button mat-button (click)="reviewSvc.restoreDeleted(r.id)">Restore</button>
+            </div>
+          }
+        </mat-card>
+      }
+    </aside>
+  </div>
+}

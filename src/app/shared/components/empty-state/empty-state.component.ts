@@ -1,8 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
+
+export type EmptyStateWorkflow = 'quarterly' | 'aging';
 
 @Component({
   selector: 'app-empty-state',
@@ -11,14 +13,22 @@ import { RouterLink } from '@angular/router';
   template: `
     <mat-card class="empty-state">
       <div class="empty-icon">
-        <mat-icon>analytics</mat-icon>
+        <mat-icon>{{ workflow() === 'aging' ? 'schedule' : 'analytics' }}</mat-icon>
       </div>
-      <h3>No Data Available</h3>
-      <p>Upload your Excel files to unlock executive dashboards and business insights.</p>
-      <button mat-flat-button color="primary" routerLink="/upload">
-        <mat-icon>upload_file</mat-icon>
-        Upload Data
-      </button>
+      <h3>No Data Yet</h3>
+      @if (workflow() === 'quarterly') {
+        <p>Upload a quarterly review workbook with Sales, Collections, and Targets to get started.</p>
+        <button mat-flat-button color="primary" routerLink="/quarterly/upload">
+          <mat-icon>upload_file</mat-icon>
+          Upload Quarterly Workbook
+        </button>
+      } @else {
+        <p>Upload a Tally aging or outstanding receivables export to get started.</p>
+        <button mat-flat-button color="primary" routerLink="/aging/upload">
+          <mat-icon>schedule</mat-icon>
+          Upload Aging Workbook
+        </button>
+      }
     </mat-card>
   `,
   styles: [
@@ -58,4 +68,7 @@ import { RouterLink } from '@angular/router';
     `,
   ],
 })
-export class EmptyStateComponent {}
+export class EmptyStateComponent {
+  /** Which upload workflow this empty state belongs to. */
+  readonly workflow = input<EmptyStateWorkflow>('quarterly');
+}

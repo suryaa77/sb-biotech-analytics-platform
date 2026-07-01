@@ -21,8 +21,8 @@
         type="line"
         [filled]="true"
         [compact]="true"
-        [labels]="chartLabels(metrics().collectionsTrend)"
-        [data]="chartValues(metrics().collectionsTrend)"
+        [labels]="collectionsChart().labels"
+        [data]="collectionsChart().values"
         label="Collections"
         color="var(--success)"
       />

@@ -46,31 +46,15 @@ export class MainLayoutComponent {
     {
       items: [
         { label: 'Dashboard', icon: 'dashboard', route: '/dashboard' },
-        { label: 'Upload Data', icon: 'upload_file', route: '/upload' },
-        { label: 'Import Summary', icon: 'summarize', route: '/summary' },
-      ],
-    },
-    {
-      title: 'Performance',
-      items: [
-        { label: 'Employees', icon: 'groups', route: '/employees' },
-        { label: 'Dealers', icon: 'store', route: '/dealers' },
-        { label: 'Collections', icon: 'payments', route: '/collections' },
-      ],
-    },
-    {
-      title: 'Risk & Inventory',
-      items: [
-        { label: 'Aging Analysis', icon: 'schedule', route: '/aging' },
-        { label: 'Stock Position', icon: 'inventory_2', route: '/stock' },
-      ],
-    },
-    {
-      title: 'Intelligence',
-      items: [
-        { label: 'Business Insights', icon: 'insights', route: '/insights' },
+        { label: 'Employee Performance', icon: 'groups', route: '/employees' },
+        { label: 'Dealer Performance', icon: 'store', route: '/dealers' },
+        { label: 'Target Achievement', icon: 'flag', route: '/targets' },
+        { label: 'Executive Summary', icon: 'summarize', route: '/executive-summary' },
         { label: 'Reports', icon: 'description', route: '/reports' },
-        { label: 'Settings', icon: 'settings', route: '/settings' },
+        { label: 'Upload Quarterly Workbook', icon: 'upload_file', route: '/quarterly/upload' },
+        { label: 'Review & Edit Aging', icon: 'edit_note', route: '/aging/review' },
+        { label: 'Aging Analytics', icon: 'schedule', route: '/aging/analytics' },
+        { label: 'Upload Aging Workbook', icon: 'cloud_upload', route: '/aging/upload' },
       ],
     },
   ];

@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { DataStoreService } from '../../core/services/data-store.service';
@@ -12,6 +12,7 @@ import { DealerLabelPipe } from '../../shared/pipes/dealer-label.pipe';
 @Component({
   selector: 'app-collections',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatCardModule,
     MetricCardComponent,
@@ -31,11 +32,14 @@ export class CollectionsComponent {
   readonly metrics = this.analytics.metrics;
 
   readonly collectionInsights = computed(() => {
-    const m = this.metrics();
+    const snap = this.analytics.snapshot();
+    const m = snap.metrics;
     const trend = m.collectionsTrend;
-    const bestDay = [...trend].sort((a, b) => b.value - a.value)[0];
-    const dealers = this.analytics.dealerPerformance();
-    const topCollector = [...dealers].sort((a, b) => b.totalCollections - a.totalCollections)[0];
+    const bestDay = trend.length ? [...trend].sort((a, b) => b.value - a.value)[0] : undefined;
+    let topCollector = snap.dealers[0];
+    for (const d of snap.dealers) {
+      if (!topCollector || d.totalCollections > topCollector.totalCollections) topCollector = d;
+    }
     const rate = m.totalSales ? (m.totalCollections / m.totalSales) * 100 : 0;
 
     return {
@@ -49,15 +53,7 @@ export class CollectionsComponent {
     };
   });
 
-  collectionRate(): number {
-    return this.collectionInsights().collectionRate;
-  }
+  readonly collectionsChart = computed(() => this.analytics.charts().collectionsTrend);
 
-  chartLabels(items: { label: string; value: number }[]): string[] {
-    return items.map((d) => d.label);
-  }
-
-  chartValues(items: { label: string; value: number }[]): number[] {
-    return items.map((d) => d.value);
-  }
+  readonly collectionRate = computed(() => this.collectionInsights().collectionRate);
 }

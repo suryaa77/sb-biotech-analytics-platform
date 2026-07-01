@@ -26,10 +26,20 @@ export interface AgingRow {
   id: string;
   dealerName: string;
   invoiceNo: string;
+  voucherNo?: string;
   invoiceDate: string;
+  dueDate?: string;
   amount: number;
   daysOutstanding: number;
-  [key: string]: string | number | undefined;
+  employeeName?: string;
+  region?: string;
+  bucket?: string;
+  priority?: string;
+  remarks?: string;
+  reviewStatus?: 'pending' | 'reviewed' | 'recovered';
+  needsMapping?: boolean;
+  autoCorrectedFields?: string[];
+  [key: string]: string | number | boolean | string[] | undefined;
 }
 
 export interface EmployeePerformance {
@@ -37,6 +47,7 @@ export interface EmployeePerformance {
   employeeName: string;
   totalSales: number;
   totalCollections: number;
+  salesTarget: number;
   targetAchievement: number;
   rank: number;
 }
@@ -66,6 +77,10 @@ export interface DashboardMetrics {
   topDealer: string;
   salesByEmployee: { label: string; value: number }[];
   salesByDealer: { label: string; value: number }[];
+  collectionsByEmployee: { label: string; value: number }[];
+  outstandingByDealer: { label: string; value: number }[];
+  employeeContribution: { label: string; value: number }[];
+  targetDistribution: { label: string; value: number }[];
   dailySalesTrend: { label: string; value: number }[];
   collectionsTrend: { label: string; value: number }[];
 }
@@ -106,6 +121,7 @@ export interface AppData {
   fileName: string;
   uploadedAt: Date | null;
   processingSummary: ProcessingSummary | null;
+  reviewContext?: import('./review-context.models').ReviewContext;
 }
 
 export interface EmployeeTargetRow {

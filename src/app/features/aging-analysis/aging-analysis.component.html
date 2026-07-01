@@ -1,15 +1,57 @@
-<section class="page-hero compact">
-  <h1>Aging Analysis</h1>
-  <p>Receivables aging and collection priorities for management action</p>
+<section class="page-hero compact presentation">
+  <div class="hero-row">
+    <div>
+      <h1>Aging Analytics</h1>
+      <p>{{ review.quarterDisplay() }} · Management review from reviewed aging dataset</p>
+    </div>
+    <a mat-stroked-button routerLink="/aging/review">
+      <mat-icon>edit_note</mat-icon>
+      Review &amp; Edit
+    </a>
+  </div>
 </section>
 
-@if (!store.hasData()) {
-  <app-empty-state />
+@if (!reviewSvc.hasAgingData()) {
+  <app-empty-state workflow="aging" />
 } @else {
-  <app-analysis-filters [fields]="['dealer', 'agingBucket']" />
+  <app-review-context-banner />
+
+  <div class="kpi-grid">
+    <mat-card class="kpi"><span>Total Outstanding</span><strong>{{ kpis().totalOutstanding | currency:'INR':'symbol':'1.0-0' }}</strong></mat-card>
+    <mat-card class="kpi"><span>Dealers</span><strong>{{ kpis().dealerCount | number }}</strong></mat-card>
+    <mat-card class="kpi warn"><span>High Risk Dealers</span><strong>{{ kpis().highRiskDealers | number }}</strong></mat-card>
+    <mat-card class="kpi warn"><span>90+ Day Outstanding</span><strong>{{ kpis().overdue90 | currency:'INR':'symbol':'1.0-0' }}</strong></mat-card>
+    <mat-card class="kpi"><span>Avg Aging (days)</span><strong>{{ kpis().avgAgingDays | number }}</strong></mat-card>
+    <mat-card class="kpi"><span>Collection Efficiency</span><strong>{{ kpis().collectionEfficiency }}%</strong></mat-card>
+    <mat-card class="kpi"><span>Recovery Target</span><strong>{{ kpis().recoveryTarget | currency:'INR':'symbol':'1.0-0' }}</strong></mat-card>
+    <mat-card class="kpi danger"><span>Critical Exposure</span><strong>{{ kpis().criticalExposure | currency:'INR':'symbol':'1.0-0' }}</strong></mat-card>
+  </div>
+
+  <mat-card class="executive-card">
+    <h3><mat-icon>summarize</mat-icon> Executive Summary</h3>
+    <ul>
+      @for (line of executiveSummary(); track line) { <li>{{ line }}</li> }
+    </ul>
+  </mat-card>
+
+  <div class="summary-strip">
+    <mat-card class="summary-card">
+      <span>Total Outstanding</span>
+      <strong>{{ totals().amount | currency: 'INR':'symbol':'1.0-0' }}</strong>
+    </mat-card>
+    <mat-card class="summary-card">
+      <span>Invoices</span>
+      <strong>{{ totals().invoices | number }}</strong>
+    </mat-card>
+    <mat-card class="summary-card warn">
+      <span>90+ Days</span>
+      <strong>{{ totals().overdue90Amount | currency: 'INR':'symbol':'1.0-0' }}</strong>
+      <small>{{ totals().overdue90Count }} invoices</small>
+    </mat-card>
+  </div>
 
   <div class="bucket-grid">
-    @for (bucket of buckets(); track bucket.label; let i = $index) {
+    @for (bucket of buckets(); track bucket.label) {
       <mat-card class="bucket-card" [ngClass]="bucketClass(bucket.label)">
         <span class="bucket-label">{{ bucket.label }}</span>
         <span class="bucket-amount">{{ bucket.amount | currency: 'INR':'symbol':'1.0-0' }}</span>
@@ -18,32 +60,83 @@
     }
   </div>
 
-  <div class="aging-layout">
-    <mat-card class="chart-panel">
-      <h3>Aging Distribution</h3>
-      <app-chart
-        type="doughnut"
-        [showLegend]="true"
-        [compact]="true"
-        [labels]="chartLabels(buckets())"
-        [data]="chartAmounts(buckets())"
-        [colors]="bucketColors"
-        label="Amount"
-      />
+  @let c = charts();
+  <div class="analytics-grid">
+    <mat-card class="chart-card">
+      <h3>Aging Bucket Distribution</h3>
+      <app-chart type="doughnut" [showLegend]="true" [compact]="true" [labels]="c.bucketDistribution.labels" [data]="c.bucketDistribution.values" [colors]="bucketColors" label="Amount" [renderDelay]="0" />
     </mat-card>
+    <mat-card class="chart-card">
+      <h3>Recovery Priority</h3>
+      <app-chart type="bar" [horizontal]="true" [compact]="true" [labels]="c.recoveryPriority.labels" [data]="c.recoveryPriority.values" label="Outstanding" color="#dc2626" [renderDelay]="40" />
+    </mat-card>
+    <mat-card class="chart-card">
+      <h3>Employee Aging Exposure</h3>
+      <app-chart type="bar" [horizontal]="true" [compact]="true" [labels]="c.employeeExposure.labels" [data]="c.employeeExposure.values" label="Outstanding" color="#1f7ae0" [renderDelay]="80" />
+    </mat-card>
+    <mat-card class="chart-card">
+      <h3>Dealer Risk</h3>
+      <app-chart type="bar" [horizontal]="true" [compact]="true" [labels]="c.dealerRisk.labels" [data]="c.dealerRisk.values" label="Risk Amount" color="#f97316" [renderDelay]="120" />
+    </mat-card>
+    <mat-card class="chart-card">
+      <h3>Outstanding by Bucket</h3>
+      <app-chart type="bar" [compact]="true" [labels]="c.outstandingByBucket.labels" [data]="c.outstandingByBucket.values" label="Amount" color="#0f4c81" [renderDelay]="160" />
+    </mat-card>
+    <mat-card class="chart-card">
+      <h3>Top Overdue Dealers</h3>
+      <app-chart type="bar" [horizontal]="true" [compact]="true" [labels]="c.topOverdueDealers.labels" [data]="c.topOverdueDealers.values" label="90+ Days" color="#dc2626" [renderDelay]="200" />
+    </mat-card>
+    <mat-card class="chart-card wide">
+      <h3>Region-wise Aging</h3>
+      <app-chart type="bar" [compact]="true" [labels]="c.regionAging.labels" [data]="c.regionAging.values" label="Outstanding" color="#7c3aed" [renderDelay]="240" />
+    </mat-card>
+    <mat-card class="chart-card">
+      <h3>Employee Recovery Performance</h3>
+      <app-chart type="bar" [horizontal]="true" [compact]="true" [labels]="c.employeeRecovery.labels" [data]="c.employeeRecovery.values" label="Recovered" color="#059669" [renderDelay]="280" />
+    </mat-card>
+  </div>
 
+  <mat-card class="risk-matrix-card">
+    <h3><mat-icon>shield</mat-icon> Recovery Priority Matrix</h3>
+    <table mat-table [dataSource]="dealerRiskMatrix()" class="bi-table">
+      <ng-container matColumnDef="dealer">
+        <th mat-header-cell *matHeaderCellDef>Dealer</th>
+        <td mat-cell *matCellDef="let row">{{ row.dealer | dealerLabel }}</td>
+      </ng-container>
+      <ng-container matColumnDef="outstanding">
+        <th mat-header-cell *matHeaderCellDef>Outstanding</th>
+        <td mat-cell *matCellDef="let row">{{ row.outstanding | currency:'INR':'symbol':'1.0-0' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="maxDays">
+        <th mat-header-cell *matHeaderCellDef>Max Days</th>
+        <td mat-cell *matCellDef="let row">{{ row.maxDays }}</td>
+      </ng-container>
+      <ng-container matColumnDef="risk">
+        <th mat-header-cell *matHeaderCellDef>Risk</th>
+        <td mat-cell *matCellDef="let row"><span class="risk-chip" [class]="'risk-' + row.risk.toLowerCase()">{{ row.risk }}</span></td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="['dealer','outstanding','maxDays','risk']"></tr>
+      <tr mat-row *matRowDef="let row; columns: ['dealer','outstanding','maxDays','risk']"></tr>
+    </table>
+  </mat-card>
+
+  <div class="bottom-panels">
     <mat-card class="priority-panel">
-      <h3><mat-icon>follow_the_signs</mat-icon> Dealers Requiring Follow-Up</h3>
-      <table mat-table [dataSource]="priorityRows()" class="bi-table">
+      <h3><mat-icon>follow_the_signs</mat-icon> Recovery Priority</h3>
+      <table mat-table [dataSource]="recoveryTable()" class="bi-table">
         <ng-container matColumnDef="dealer">
           <th mat-header-cell *matHeaderCellDef>Dealer</th>
           <td mat-cell *matCellDef="let row">
             <span [matTooltip]="row.dealer">{{ row.dealer | dealerLabel }}</span>
           </td>
         </ng-container>
-        <ng-container matColumnDef="outstanding">
+        <ng-container matColumnDef="employee">
+          <th mat-header-cell *matHeaderCellDef>Employee</th>
+          <td mat-cell *matCellDef="let row">{{ row.employee }}</td>
+        </ng-container>
+        <ng-container matColumnDef="amount">
           <th mat-header-cell *matHeaderCellDef>Outstanding</th>
-          <td mat-cell *matCellDef="let row">{{ row.outstanding | currency: 'INR':'symbol':'1.0-0' }}</td>
+          <td mat-cell *matCellDef="let row">{{ row.amount | currency: 'INR':'symbol':'1.0-0' }}</td>
         </ng-container>
         <ng-container matColumnDef="days">
           <th mat-header-cell *matHeaderCellDef>Days</th>
@@ -55,9 +148,18 @@
             <span class="pri-chip" [class]="priorityClass(row.priority)">{{ row.priority }}</span>
           </td>
         </ng-container>
-        <tr mat-header-row *matHeaderRowDef="priorityColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: priorityColumns"></tr>
+        <tr mat-header-row *matHeaderRowDef="recoveryColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: recoveryColumns"></tr>
       </table>
+    </mat-card>
+
+    <mat-card class="recommendations-panel">
+      <h3><mat-icon>lightbulb</mat-icon> Collection Recommendations</h3>
+      <ul>
+        @for (tip of recommendations(); track tip) {
+          <li>{{ tip }}</li>
+        }
+      </ul>
     </mat-card>
   </div>
 

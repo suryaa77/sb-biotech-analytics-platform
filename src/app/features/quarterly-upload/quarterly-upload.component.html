@@ -1,0 +1,86 @@
+<section class="upload-page">
+  <header class="upload-header">
+    <h1>Upload Quarterly Workbook</h1>
+    <p>Upload your management review workbook with Sales, Collections, and Targets worksheets.</p>
+  </header>
+
+  <mat-card class="upload-card">
+    @if (workflowMismatch()) {
+      <div class="mismatch-state">
+        <mat-icon>swap_horiz</mat-icon>
+        <h2>Wrong Workbook Type</h2>
+        <p>This appears to be an Aging workbook. Please upload it using Upload Aging Workbook.</p>
+        <div class="mismatch-actions">
+          <button mat-stroked-button (click)="clearFile()">Choose Another File</button>
+          <button mat-flat-button color="primary" (click)="goToAgingUpload()">
+            <mat-icon>schedule</mat-icon>
+            Go to Aging Upload
+          </button>
+        </div>
+      </div>
+    } @else if (!preview()) {
+      <div
+        class="dropzone"
+        [class.dragging]="isDragging()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave()"
+        (drop)="onDrop($event)"
+      >
+        <input #fileInput type="file" accept=".xlsx,.xls" hidden (change)="onFileSelected($event)" />
+        <mat-icon>cloud_upload</mat-icon>
+        <h2>Quarterly Review Workbook</h2>
+        <p>Excel file containing Sales, Collections, and Targets sheets.</p>
+        <button mat-stroked-button (click)="fileInput.click()" [disabled]="loading() || scanning()">
+          <mat-icon>folder_open</mat-icon>
+          Choose File
+        </button>
+      </div>
+    } @else {
+      @let p = preview()!;
+      <div class="review-summary">
+        <div class="summary-header">
+          <mat-icon class="ok">dashboard</mat-icon>
+          <div>
+            <h2>{{ p.workbookName }}</h2>
+            <span>{{ p.fileSizeLabel }}</span>
+          </div>
+          <button mat-icon-button (click)="clearFile()" aria-label="Remove workbook">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-item"><span>Quarter</span><strong>{{ p.reviewContext.quarterLabel }}</strong></div>
+          <div class="summary-item"><span>Review Period</span><strong>{{ p.reviewContext.reviewPeriodLabel }}</strong></div>
+          <div class="summary-item"><span>Employees</span><strong>{{ p.employeeCount | number }}</strong></div>
+          <div class="summary-item"><span>Dealers</span><strong>{{ p.dealerCount | number }}</strong></div>
+          <div class="summary-item"><span>Rows</span><strong>{{ p.rowsImported | number }}</strong></div>
+        </div>
+
+        @if (p.validation.issues.length) {
+          <div class="validation-list" [class.has-errors]="!p.ready">
+            @for (issue of p.validation.issues; track issue.message) {
+              <div class="validation-item" [class]="issue.severity">
+                <mat-icon>{{ issue.severity === 'error' ? 'cancel' : 'info' }}</mat-icon>
+                <div><strong>{{ issue.message }}</strong><p>{{ issue.fix }}</p></div>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="upload-actions">
+          <button mat-stroked-button (click)="clearFile()" [disabled]="loading()">Change File</button>
+          <button mat-flat-button color="primary" (click)="generateDashboard()" [disabled]="loading() || !p.ready">
+            <mat-icon>dashboard</mat-icon>
+            Generate Dashboard
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (scanning() || loading()) {
+      <mat-progress-bar mode="indeterminate" />
+      <p class="loading-text">{{ scanning() ? 'Checking workbook type…' : 'Validating quarterly workbook…' }}</p>
+    }
+  </mat-card>
+</section>

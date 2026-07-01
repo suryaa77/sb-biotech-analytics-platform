@@ -24,6 +24,10 @@ export interface ColumnMappingConfig {
   sheetName: string;
   headerRowIndex: number;
   fields: Record<string, string>;
+  /** Normalized column-name fingerprint when mapping was saved. */
+  columnSignature?: string;
+  /** Active Q1–Q4 column used for targets mapping. */
+  targetQuarter?: number;
 }
 
 export interface SavedMappings {

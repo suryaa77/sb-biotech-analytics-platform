@@ -1,16 +1,16 @@
-<section class="briefing-hero compact">
+<section class="briefing-hero">
   <div>
-    <span class="hero-tag">Executive Briefing</span>
-    <h1>Business Insights</h1>
-    <p>Management alerts and performance intelligence for review meetings</p>
+    <h1>Executive Summary</h1>
+    <p>{{ review.quarterDisplay() }} · {{ review.periodDisplay() }}</p>
   </div>
 </section>
 
 @if (!store.hasData()) {
-  <p class="no-data">Upload data to generate business insights.</p>
+  <app-empty-state />
 } @else {
+  <app-review-context-banner />
+
   <section class="summary-section">
-    <h2><mat-icon>summarize</mat-icon> Executive Summary</h2>
     <div class="summary-grid">
       @for (card of executiveSummary(); track card.title) {
         <mat-card class="summary-card" [class]="card.tone">
@@ -37,7 +37,7 @@
   </section>
 
   <section class="insights-section">
-    <h2><mat-icon>insights</mat-icon> Executive Insights</h2>
+    <h2><mat-icon>insights</mat-icon> Performance Highlights</h2>
     <div class="insight-grid">
       @for (card of insightCards(); track card.title) {
         <mat-card class="insight-card">
@@ -52,28 +52,11 @@
   </section>
 
   <mat-card class="narrative-card">
-    <h3><mat-icon>analytics</mat-icon> Business Insights Summary</h3>
+    <h3><mat-icon>analytics</mat-icon> Review Meeting Notes</h3>
     <ul>
       @for (line of managementInsights(); track line) {
         <li>{{ line }}</li>
       }
     </ul>
-  </mat-card>
-
-  <mat-card class="query-card">
-    <h3>Ask a Follow-up Question</h3>
-    <p class="query-hint">Natural language queries on your loaded data</p>
-    <div class="query-row">
-      <mat-form-field appearance="outline" class="query-field">
-        <mat-label>e.g. Which dealer has the highest outstanding?</mat-label>
-        <input matInput [ngModel]="question()" (ngModelChange)="question.set($event)" (keyup.enter)="ask()" />
-      </mat-form-field>
-      <button mat-flat-button color="primary" (click)="ask()">
-        <mat-icon>send</mat-icon> Analyze
-      </button>
-    </div>
-    @if (answer()) {
-      <div class="answer" [innerHTML]="formatContent(answer())"></div>
-    }
   </mat-card>
 }

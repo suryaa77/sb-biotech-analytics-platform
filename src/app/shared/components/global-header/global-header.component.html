@@ -1,14 +1,31 @@
 <header class="global-header">
   <div class="header-brand">
     <h1 class="app-title">SB BIOTECH</h1>
-    <span class="app-subtitle">Performance Analytics</span>
+    <span class="app-subtitle">Management Review Dashboard</span>
   </div>
 
   <div class="header-actions">
-    <a mat-flat-button color="primary" class="action-btn upload-btn" routerLink="/upload">
+    <button
+      mat-flat-button
+      color="primary"
+      class="action-btn upload-btn"
+      [matMenuTriggerFor]="uploadMenu"
+    >
       <mat-icon class="action-icon icon-filled" aria-hidden="true">upload_file</mat-icon>
-      <span class="btn-label">Upload New Data</span>
-    </a>
+      <span class="btn-label">Upload Workbook</span>
+      <mat-icon class="menu-caret">arrow_drop_down</mat-icon>
+    </button>
+    <mat-menu #uploadMenu="matMenu" xPosition="before">
+      <a mat-menu-item routerLink="/quarterly/upload">
+        <mat-icon aria-hidden="true">upload_file</mat-icon>
+        <span>Upload Quarterly Workbook</span>
+      </a>
+      <a mat-menu-item routerLink="/aging/upload">
+        <mat-icon aria-hidden="true">schedule</mat-icon>
+        <span>Upload Aging Workbook</span>
+      </a>
+    </mat-menu>
+
     <button
       mat-stroked-button
       class="action-btn present-btn"
@@ -18,7 +35,7 @@
       <mat-icon class="action-icon" aria-hidden="true">
         {{ presentation.active() ? 'fullscreen_exit' : 'slideshow' }}
       </mat-icon>
-      <span class="btn-label">{{ presentation.active() ? 'Exit' : 'Presentation' }}</span>
+      <span class="btn-label">{{ presentation.active() ? 'Exit Meeting' : 'Meeting Mode' }}</span>
     </button>
 
     <button
@@ -49,10 +66,6 @@
       <button mat-menu-item (click)="theme.toggle()">
         <mat-icon aria-hidden="true">{{ theme.isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
         <span>{{ theme.isDark() ? 'Light Mode' : 'Dark Mode' }}</span>
-      </button>
-      <button mat-menu-item routerLink="/data-grid">
-        <mat-icon aria-hidden="true">table_chart</mat-icon>
-        <span>Data Grid</span>
       </button>
     </mat-menu>
   </div>

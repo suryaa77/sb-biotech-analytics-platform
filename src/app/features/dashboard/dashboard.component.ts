@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -8,16 +8,19 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { DataStoreService } from '../../core/services/data-store.service';
-import { FilterUiService } from '../../core/services/filter-ui.service';
-import { AnalysisFiltersComponent } from '../../shared/components/analysis-filters/analysis-filters.component';
+import { ReviewContextService } from '../../core/services/review-context.service';
 import { ChartComponent } from '../../shared/components/chart/chart.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { MetricCardComponent } from '../../shared/components/metric-card/metric-card.component';
+import { ReviewContextBannerComponent } from '../../shared/components/review-context-banner/review-context-banner.component';
 import { DealerLabelPipe } from '../../shared/pipes/dealer-label.pipe';
+
+const RANK_MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatCardModule,
     MatIconModule,
@@ -27,7 +30,7 @@ import { DealerLabelPipe } from '../../shared/pipes/dealer-label.pipe';
     MetricCardComponent,
     ChartComponent,
     EmptyStateComponent,
-    AnalysisFiltersComponent,
+    ReviewContextBannerComponent,
     RouterLink,
     CurrencyPipe,
     DecimalPipe,
@@ -39,130 +42,58 @@ import { DealerLabelPipe } from '../../shared/pipes/dealer-label.pipe';
 export class DashboardComponent {
   readonly store = inject(DataStoreService);
   readonly analytics = inject(AnalyticsService);
-  readonly filters = inject(FilterUiService);
-  readonly metrics = this.analytics.metrics;
+  readonly review = inject(ReviewContextService);
 
-  readonly employeeTableColumns = ['rank', 'employee', 'sales'];
+  readonly employeeTableColumns = ['rank', 'employee', 'sales', 'target'];
+  readonly trendEmptyMsg =
+    'No monthly trend available because this workbook contains only one review period.';
+  readonly chartEmptyMsg = 'No data available for this metric in the uploaded workbook.';
+
+  readonly snapshot = this.analytics.snapshot;
+  readonly metrics = this.analytics.metrics;
+  readonly charts = this.analytics.charts;
+  readonly salesTrendMeta = this.analytics.salesTrendMeta;
 
   readonly avgTargetAchievement = computed(() => {
-    const emps = this.analytics.employeePerformance();
+    const emps = this.snapshot().employees;
     if (!emps.length) return 0;
     return emps.reduce((s, e) => s + e.targetAchievement, 0) / emps.length;
   });
 
-  readonly salesByEmployee = computed(() =>
-    this.filterChartItems(this.metrics().salesByEmployee)
-  );
+  readonly collectionEfficiency = computed(() => {
+    const m = this.metrics();
+    return m.totalSales > 0 ? (m.totalCollections / m.totalSales) * 100 : 0;
+  });
 
-  readonly salesByDealer = computed(() =>
-    this.filterChartItems(this.metrics().salesByDealer).slice(0, 8)
-  );
-
-  readonly salesTrend = computed(() => this.filterChartItems(this.metrics().dailySalesTrend));
-  readonly collectionsTrend = computed(() =>
-    this.filterChartItems(this.metrics().collectionsTrend)
-  );
-
-  readonly topEmployees = computed(() => this.analytics.employeePerformance().slice(0, 5));
-  readonly topEmployeesTable = computed(() => this.analytics.employeePerformance().slice(0, 8));
-
-  readonly highRiskDealers = computed(() => this.analytics.highRiskDealers().slice(0, 5));
-
-  readonly collectionPriorities = computed(() =>
-    this.analytics
-      .dealerPerformance()
-      .filter((d) => d.outstandingAmount > 0)
-      .sort((a, b) => b.outstandingAmount - a.outstandingAmount)
-      .slice(0, 5)
-  );
+  readonly topEmployees = computed(() => this.snapshot().employees.slice(0, 5));
+  readonly topEmployeesTable = computed(() => this.snapshot().employees.slice(0, 6));
+  readonly collectionPriorities = this.analytics.collectionPriorities;
 
   readonly managementAlerts = computed(() => {
     const m = this.metrics();
-    const alerts: { text: string; icon: string; type: 'warn' | 'danger' | 'success' }[] = [];
-    const highRisk = this.analytics.highRiskDealers();
     const avgTarget = this.avgTargetAchievement();
+    const alerts: { text: string; icon: string; type: 'warn' | 'danger' | 'success' }[] = [];
 
     if (m.totalSales > 0 && m.outstandingAmount / m.totalSales > 0.35) {
-      alerts.push({
-        text: 'Outstanding exceeds target threshold',
-        icon: 'warning',
-        type: 'warn',
-      });
+      alerts.push({ text: 'Outstanding exceeds 35% of sales', icon: 'warning', type: 'warn' });
     }
-
     if (m.totalSales > 0 && m.totalCollections / m.totalSales < 0.8) {
-      alerts.push({
-        text: 'Collection efficiency below expected',
-        icon: 'payments',
-        type: 'warn',
-      });
+      alerts.push({ text: 'Collection efficiency below 80%', icon: 'payments', type: 'warn' });
+    } else if (m.totalSales > 0) {
+      alerts.push({ text: 'Collection efficiency on track', icon: 'verified', type: 'success' });
     }
-
-    if (avgTarget < 80 && avgTarget > 0) {
-      alerts.push({
-        text: 'Target achievement below 80%',
-        icon: 'flag',
-        type: 'danger',
-      });
+    if (avgTarget >= 100) {
+      alerts.push({ text: 'Team target achieved', icon: 'emoji_events', type: 'success' });
+    } else if (avgTarget > 0 && avgTarget < 80) {
+      alerts.push({ text: 'Target achievement below 80%', icon: 'flag', type: 'danger' });
     }
-
-    const collTrend = this.collectionsTrend();
-    if (collTrend.length >= 4) {
-      const mid = Math.floor(collTrend.length / 2);
-      const first = collTrend.slice(0, mid).reduce((s, d) => s + d.value, 0);
-      const second = collTrend.slice(mid).reduce((s, d) => s + d.value, 0);
-      if (second > first) {
-        alerts.push({ text: 'Collections improving', icon: 'trending_up', type: 'success' });
-      }
+    if (!alerts.length) {
+      alerts.push({ text: 'Performance within expected range', icon: 'check_circle', type: 'success' });
     }
-
-    if (!highRisk.length) {
-      alerts.push({ text: 'No high-risk dealers', icon: 'verified', type: 'success' });
-    } else {
-      alerts.push({
-        text: `${highRisk.length} dealer(s) over 90 days outstanding`,
-        icon: 'error',
-        type: 'danger',
-      });
-    }
-
-    return alerts.slice(0, 5);
+    return alerts.slice(0, 4);
   });
 
   rankMedal(rank: number): string {
-    if (rank === 1) return '🥇';
-    if (rank === 2) return '🥈';
-    if (rank === 3) return '🥉';
-    return String(rank);
-  }
-
-  chartLabels(items: { label: string; value: number }[]): string[] {
-    return items.map((d) => d.label);
-  }
-
-  chartValues(items: { label: string; value: number }[]): number[] {
-    return items.map((d) => d.value);
-  }
-
-  trendText(items: { label: string; value: number }[]): { text: string; up: boolean } | null {
-    if (items.length < 4) return null;
-    const mid = Math.floor(items.length / 2);
-    const first = items.slice(0, mid).reduce((s, d) => s + d.value, 0);
-    const second = items.slice(mid).reduce((s, d) => s + d.value, 0);
-    if (first === 0) return null;
-    const pct = ((second - first) / first) * 100;
-    return {
-      text: `${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct).toFixed(0)}% vs earlier period`,
-      up: pct >= 0,
-    };
-  }
-
-  private filterChartItems(items: { label: string; value: number }[]) {
-    const emp = this.filters.employee();
-    const dealer = this.filters.dealer();
-    let filtered = [...items];
-    if (emp !== 'all') filtered = filtered.filter((i) => i.label === emp);
-    if (dealer !== 'all') filtered = filtered.filter((i) => i.label === dealer);
-    return filtered.sort((a, b) => b.value - a.value);
+    return RANK_MEDALS[rank] ?? String(rank);
   }
 }

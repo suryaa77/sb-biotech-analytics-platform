@@ -1,34 +1,55 @@
-<section class="page-hero compact">
+<section class="page-hero">
   <h1>Reports</h1>
-  <p>Generate management-ready reports for review meetings and distribution</p>
+  <p>{{ review.quarterDisplay() }} · Print-ready management and employee reports</p>
 </section>
 
 @if (!store.hasData()) {
   <app-empty-state />
 } @else {
-  <app-analysis-filters [fields]="['month', 'quarter']" />
+  <app-review-context-banner />
 
-  <div class="reports-grid">
-    @for (report of reports; track report.id) {
-      <mat-card class="report-card">
-        <div class="report-icon">
-          <mat-icon>{{ report.icon }}</mat-icon>
-        </div>
-        <h3>{{ report.title }}</h3>
-        <p>{{ report.description }}</p>
-        <div class="report-actions">
-          @if (report.formats.includes('pdf')) {
-            <button mat-stroked-button (click)="exportReport(report, 'pdf')">
-              <mat-icon>picture_as_pdf</mat-icon> PDF Export
-            </button>
-          }
-          @if (report.formats.includes('excel')) {
-            <button mat-flat-button color="primary" (click)="exportReport(report, 'excel')">
-              <mat-icon>table_view</mat-icon> Excel Export
-            </button>
-          }
-        </div>
-      </mat-card>
-    }
-  </div>
+  <mat-card class="primary-report">
+    <div class="report-hero">
+      <mat-icon>picture_as_pdf</mat-icon>
+      <div>
+        <h2>Management Review PDF</h2>
+        <p>
+          Complete quarterly review for {{ review.quarterDisplay() }} with KPIs, target achievement,
+          top employees, and dealer performance. Print-ready A4 layout with page numbers.
+        </p>
+      </div>
+    </div>
+    <button mat-flat-button color="primary" (click)="downloadManagementPdf()">
+      <mat-icon>download</mat-icon>
+      Download Management PDF
+    </button>
+  </mat-card>
+
+  <section class="employee-reports">
+    <div class="section-header">
+      <h2>Employee Reports</h2>
+      <button mat-stroked-button (click)="downloadAllEmployeePdfs()">
+        <mat-icon>download</mat-icon>
+        Download All
+      </button>
+    </div>
+
+    <div class="employee-grid">
+      @for (emp of employees(); track emp.rank) {
+        <mat-card class="employee-report-card">
+          <div class="emp-info">
+            <span class="rank">#{{ emp.rank }}</span>
+            <div>
+              <strong>{{ emp.employeeName || emp.employeeCode }}</strong>
+              <span>{{ emp.targetAchievement | number: '1.0-0' }}% of target</span>
+            </div>
+          </div>
+          <button mat-stroked-button (click)="downloadEmployeePdf(emp)">
+            <mat-icon>print</mat-icon>
+            PDF
+          </button>
+        </mat-card>
+      }
+    </div>
+  </section>
 }

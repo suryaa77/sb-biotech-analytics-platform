@@ -1,0 +1,101 @@
+<section class="page-hero">
+  <h1>Target Achievement</h1>
+  <p>{{ review.quarterDisplay() }} · Sales targets and team performance</p>
+</section>
+
+@if (!store.hasData()) {
+  <app-empty-state />
+} @else {
+  <app-review-context-banner />
+  <div class="kpi-grid">
+    <app-metric-card
+      label="Average Achievement"
+      [value]="summary().avg"
+      icon="flag"
+      iconBg="var(--primary-brand)"
+      [isPercent]="true"
+      [large]="true"
+    />
+    <app-metric-card
+      label="Target Achieved"
+      [value]="summary().above"
+      icon="emoji_events"
+      iconBg="var(--success)"
+      [subtitle]="'of ' + summary().total + ' employees'"
+    />
+    <app-metric-card
+      label="On Track"
+      [value]="summary().near"
+      icon="trending_up"
+      iconBg="var(--accent)"
+      [subtitle]="'70–99% of target'"
+    />
+    <app-metric-card
+      label="Below Target"
+      [value]="summary().below"
+      icon="warning"
+      iconBg="var(--warning)"
+      [subtitle]="'Under 70%'"
+    />
+  </div>
+
+  <div class="content-grid">
+    <mat-card class="chart-card">
+      <h3>Target Achievement by Employee</h3>
+      <app-chart
+        type="bar"
+        [horizontal]="true"
+        [compact]="true"
+        [labels]="targetChart().labels"
+        [data]="targetChart().values"
+        label="Achievement %"
+        color="#0f4c81"
+        emptyMessage="No target data available for this period"
+      />
+    </mat-card>
+
+    <mat-card class="table-card">
+      <h3>Team Target Status</h3>
+      <table mat-table [dataSource]="employees()" class="bi-table">
+        <ng-container matColumnDef="rank">
+          <th mat-header-cell *matHeaderCellDef>#</th>
+          <td mat-cell *matCellDef="let row">{{ rankMedal(row.rank) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="employee">
+          <th mat-header-cell *matHeaderCellDef>Employee</th>
+          <td mat-cell *matCellDef="let row">
+            <a [routerLink]="['/employees', row.employeeCode || row.employeeName]">
+              {{ row.employeeName || row.employeeCode }}
+            </a>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="sales">
+          <th mat-header-cell *matHeaderCellDef>Sales</th>
+          <td mat-cell *matCellDef="let row">{{ row.totalSales | currency: 'INR':'symbol':'1.0-0' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="targetPct">
+          <th mat-header-cell *matHeaderCellDef>Achievement</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="pct-cell">
+              <span>{{ row.targetAchievement | number: '1.0-0' }}%</span>
+              <mat-progress-bar
+                mode="determinate"
+                [value]="row.targetAchievement > 100 ? 100 : row.targetAchievement"
+              />
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="status-badge" [class]="statusClass(row.targetAchievement)">
+              {{ statusLabel(row.targetAchievement) }}
+            </span>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+      </table>
+    </mat-card>
+  </div>
+}

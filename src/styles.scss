@@ -223,7 +223,18 @@ mat-card,
 
 .presentation-mode {
   .global-header,
-  .app-sidebar {
+  .app-sidebar,
+  .review-banner,
+  .entity-counts,
+  .upload-btn,
+  .present-btn,
+  .avatar-btn,
+  .toolbar,
+  .search-field,
+  mat-paginator,
+  .mat-mdc-paginator,
+  button[mat-stroked-button],
+  button[mat-flat-button]:not(.chart-action) {
     display: none !important;
   }
 

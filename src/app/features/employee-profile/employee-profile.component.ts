@@ -1,97 +1,78 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AnalyticsService } from '../../core/services/analytics.service';
-import { DataStoreService } from '../../core/services/data-store.service';
+import { ReviewContextService } from '../../core/services/review-context.service';
+import { formatDisplayDate } from '../../core/utils/date-utils';
 import { ChartComponent } from '../../shared/components/chart/chart.component';
 import { MetricCardComponent } from '../../shared/components/metric-card/metric-card.component';
+import { ReviewContextBannerComponent } from '../../shared/components/review-context-banner/review-context-banner.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { DealerLabelPipe } from '../../shared/pipes/dealer-label.pipe';
 
 @Component({
   selector: 'app-employee-profile',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatCardModule,
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
+    MatTableModule,
+    MatTooltipModule,
     RouterLink,
     DecimalPipe,
+    CurrencyPipe,
     ChartComponent,
     MetricCardComponent,
     PageHeaderComponent,
+    ReviewContextBannerComponent,
+    DealerLabelPipe,
   ],
   templateUrl: './employee-profile.component.html',
   styleUrl: './employee-profile.component.scss',
 })
 export class EmployeeProfileComponent {
   private readonly route = inject(ActivatedRoute);
-  readonly store = inject(DataStoreService);
   readonly analytics = inject(AnalyticsService);
+  readonly review = inject(ReviewContextService);
 
-  readonly employeeKey = computed(() => decodeURIComponent(this.route.snapshot.paramMap.get('id') ?? ''));
+  readonly trendEmptyMsg =
+    'No historical trend available because this workbook contains only one review period.';
+  readonly dealerTableColumns = ['dealer', 'sales', 'collections', 'outstanding', 'share'];
 
-  readonly employee = computed(() => {
-    const key = this.employeeKey();
-    return this.analytics.employeePerformance().find(
-      (e) => e.employeeCode === key || e.employeeName === key
-    );
-  });
+  readonly employeeKey = computed(() =>
+    decodeURIComponent(this.route.snapshot.paramMap.get('id') ?? '')
+  );
 
-  readonly dealerCoverage = computed(() => {
-    const key = this.employeeKey();
-    const sales = this.store.data().sales.filter(
-      (s) => (s.employeeCode || s.employeeName) === key
-    );
-    const byDealer = new Map<string, number>();
-    for (const row of sales) {
-      byDealer.set(row.dealerName, (byDealer.get(row.dealerName) ?? 0) + row.sales);
+  readonly profile = computed(() => this.analytics.employeeProfile(this.employeeKey()));
+
+  readonly remarks = computed(() => {
+    const p = this.profile();
+    if (!p) return [];
+    const emp = p.employee;
+    const lines: string[] = [];
+    if (emp.targetAchievement >= 100) lines.push('Target achieved for the review period.');
+    else if (emp.targetAchievement >= 70) lines.push('On track to achieve target.');
+    else lines.push('Below target — requires management attention.');
+    if (emp.totalSales > 0) {
+      lines.push(`Collection efficiency at ${p.collectionEfficiency.toFixed(0)}% of sales.`);
     }
-    return [...byDealer.entries()]
-      .map(([label, value]) => ({ label, value }))
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 8);
-  });
-
-  readonly monthlyHistory = computed(() => {
-    const key = this.employeeKey();
-    const sales = this.store.data().sales.filter(
-      (s) => (s.employeeCode || s.employeeName) === key
-    );
-    const byMonth = new Map<string, number>();
-    for (const row of sales) {
-      const month = row.date?.slice(0, 7) || 'Unknown';
-      byMonth.set(month, (byMonth.get(month) ?? 0) + row.sales);
+    lines.push(`Contributes ${p.salesContribution.toFixed(1)}% of team sales.`);
+    if (p.dealerCount) {
+      lines.push(`Manages ${p.dealerCount} dealer account${p.dealerCount > 1 ? 's' : ''}.`);
     }
-    return [...byMonth.entries()]
-      .map(([label, value]) => ({ label, value }))
-      .sort((a, b) => a.label.localeCompare(b.label));
+    return lines;
   });
 
-  readonly outstanding = computed(() => {
-    const key = this.employeeKey();
-    return this.store.data().sales
-      .filter((s) => (s.employeeCode || s.employeeName) === key)
-      .reduce((sum, s) => sum + s.outstanding, 0);
-  });
-
-  monthlyLabels(): string[] {
-    return this.monthlyHistory().map((m) => m.label);
-  }
-
-  monthlyValues(): number[] {
-    return this.monthlyHistory().map((m) => m.value);
-  }
-
-  dealerLabels(): string[] {
-    return this.dealerCoverage().map((d) => d.label);
-  }
-
-  dealerValues(): number[] {
-    return this.dealerCoverage().map((d) => d.value);
+  formatDate(iso: string): string {
+    return formatDisplayDate(iso);
   }
 }

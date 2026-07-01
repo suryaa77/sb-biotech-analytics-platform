@@ -1,56 +1,66 @@
-@if (!dealer()) {
+@if (!profile()) {
   <app-page-header title="Dealer Not Found" subtitle="Return to the dealer list to select a profile" />
   <button mat-stroked-button routerLink="/dealers">
     <mat-icon>arrow_back</mat-icon> Back to Dealers
   </button>
 } @else {
-  <app-page-header
-    [title]="dealer()!.dealerName"
-    subtitle="Dealer account profile and collection status"
-  >
+  <app-page-header [title]="profile()!.dealer.dealerName" [subtitle]="review.quarterDisplay() + ' · ' + profile()!.riskStatus">
     <button mat-stroked-button routerLink="/dealers" actions>
       <mat-icon>arrow_back</mat-icon> All Dealers
     </button>
   </app-page-header>
 
-  <div class="status-banner" [class]="riskStatus().class">
+  <app-review-context-banner />
+
+  <div class="status-banner" [class]="riskClass(profile()!.riskStatus)">
     <mat-icon>shield</mat-icon>
-    <span>{{ riskStatus().label }}</span>
+    <span>{{ profile()!.riskStatus }}</span>
+    <span class="contrib">{{ profile()!.contributionPct | number: '1.1-1' }}% of team sales</span>
   </div>
 
   <div class="profile-kpis">
-    <app-metric-card label="Total Sales" [value]="dealer()!.totalSales" icon="trending_up" iconBg="#2563eb" [isCurrency]="true" />
-    <app-metric-card label="Collections" [value]="dealer()!.totalCollections" icon="payments" iconBg="#059669" [isCurrency]="true" />
-    <app-metric-card label="Outstanding" [value]="dealer()!.outstandingAmount" icon="account_balance_wallet" iconBg="#d97706" [isCurrency]="true" />
-    <app-metric-card label="Aging Exposure" [value]="agingExposure()" icon="schedule" iconBg="#dc2626" [isCurrency]="true" />
+    <app-metric-card label="Sales" [value]="profile()!.dealer.totalSales" icon="trending_up" iconBg="#2563eb" [isCurrency]="true" />
+    <app-metric-card label="Collections" [value]="profile()!.dealer.totalCollections" icon="payments" iconBg="#059669" [isCurrency]="true" />
+    <app-metric-card label="Outstanding" [value]="profile()!.dealer.outstandingAmount" icon="account_balance_wallet" iconBg="#d97706" [isCurrency]="true" />
+    <app-metric-card label="Collection %" [value]="profile()!.collectionEfficiency" icon="percent" iconBg="#7c3aed" [isPercent]="true" />
   </div>
 
-  <div class="detail-grid">
-    <mat-card class="detail-card">
-      <h3>Account Details</h3>
-      <dl>
-        <dt>Last Transaction</dt>
-        <dd>{{ lastTransaction() }}</dd>
-        <dt>Collection Status</dt>
-        <dd>{{ dealer()!.totalCollections >= dealer()!.totalSales * 0.8 ? 'On Track' : 'Needs Follow-up' }}</dd>
-        <dt>Risk Classification</dt>
-        <dd><span class="risk-chip" [class]="riskStatus().class">{{ riskStatus().label }}</span></dd>
-      </dl>
+  <div class="detail-strip">
+    <mat-card><span>Assigned Employee</span><strong>{{ profile()!.assignedEmployee }}</strong></mat-card>
+    <mat-card><span>Region</span><strong>{{ profile()!.region }}</strong></mat-card>
+    <mat-card><span>Last Invoice</span><strong>{{ formatDate(profile()!.lastInvoice) }}</strong></mat-card>
+    <mat-card><span>Last Payment</span><strong>{{ formatDate(profile()!.lastPayment) }}</strong></mat-card>
+    <mat-card><span>Payment Months</span><strong>{{ profile()!.paymentFrequency }}</strong></mat-card>
+    <mat-card><span>Avg Order Value</span><strong>{{ profile()!.avgOrderValue | currency: 'INR':'symbol':'1.0-0' }}</strong></mat-card>
+  </div>
+
+  <mat-card class="chart-card">
+    <h3>Transaction Timeline (Sales)</h3>
+    @if (profile()!.timeline.length >= 2) {
+      <app-chart type="bar" [compact]="true" [labels]="profile()!.timelineChart.labels" [data]="profile()!.timelineChart.values" label="Sales" color="#2563eb" />
+      <p class="chart-note">Collections total: {{ profile()!.dealer.totalCollections | currency: 'INR':'symbol':'1.0-0' }} across {{ profile()!.paymentFrequency }} active month(s).</p>
+    } @else {
+      <div class="card-empty">
+        <mat-icon>show_chart</mat-icon>
+        <p>{{ trendEmptyMsg }}</p>
+      </div>
+    }
+  </mat-card>
+
+  <div class="notes-grid">
+    <mat-card class="notes-card">
+      <h3><mat-icon>recommend</mat-icon> Recovery Recommendation</h3>
+      <ul>
+        @for (note of profile()!.recoveryNotes; track note) {
+          <li>{{ note }}</li>
+        }
+      </ul>
     </mat-card>
-    <mat-card class="detail-card">
-      <h3>Recovery Recommendations</h3>
-      <ul class="recommendations">
-        @if (dealer()!.outstandingAmount > 50000) {
-          <li>Schedule immediate collection call with regional manager</li>
-        }
-        @if (agingExposure() > 0) {
-          <li>Review aging invoices exceeding 90 days</li>
-        }
-        @if (dealer()!.totalCollections < dealer()!.totalSales * 0.5) {
-          <li>Collection efficiency below 50% — escalate priority</li>
-        }
-        @if (dealer()!.outstandingAmount <= 30000) {
-          <li>Account within acceptable risk limits — maintain regular follow-up</li>
+    <mat-card class="notes-card">
+      <h3><mat-icon>notes</mat-icon> Management Notes</h3>
+      <ul>
+        @for (note of profile()!.managementNotes; track note) {
+          <li>{{ note }}</li>
         }
       </ul>
     </mat-card>
